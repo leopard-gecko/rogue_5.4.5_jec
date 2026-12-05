@@ -109,6 +109,10 @@ main(int argc, char **argv)
         free(env);
 #endif
     }
+    /* New games always use the original five identify-scroll types.
+     * The legacy idscrl/noidscrl options are no longer accepted; only
+     * restored saves may load a different flag from state.c. */
+    idscr_md = FALSE;
     jrogue_apply_language();
     if (!had_rogueopts || whoami[0] == '\0')
     {
@@ -223,8 +227,6 @@ main(int argc, char **argv)
                                NUMCOLS - 1 - jrogue_text_width(welcome_prefix)
                                - jrogue_text_width(welcome_suffix));
     printf("%s%s%s", welcome_prefix, display_name, welcome_suffix);
-    if (idscr_md == TRUE)
-	apply_idscroll_initial_probabilities();
     fflush(stdout);
     md_sleep(1);
     jrogue_reset_screen();
@@ -444,7 +446,6 @@ playit(void)
 {
     char *opts;
     char whoami2[MAXSTR];
-    int saved_idscr_md;
     /*
      * set up defaults for slow terminals
      */
@@ -468,7 +469,6 @@ playit(void)
      * parse environment declaration of options
      */
     jrogue_strlcpy(whoami2, whoami, sizeof whoami2);
-    saved_idscr_md = idscr_md;
 #ifdef _WIN32
     opts = jrogue_rogueopts_utf8();
 #else
@@ -481,7 +481,6 @@ playit(void)
         free(opts);
 #endif
     }
-    idscr_md = saved_idscr_md;
     jrogue_apply_language();
     jrogue_strlcpy(whoami, whoami2, MAXSTR);
 

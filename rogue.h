@@ -836,5 +836,4 @@ void	whatis(int insist, int type);
 void	wield(void);
 int	wreadchar(WINDOW *win);
 void msleep(int sleeptime);
-void apply_idscroll_initial_probabilities(void);
 void apply_idscroll_names(void);

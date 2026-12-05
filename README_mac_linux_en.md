@@ -1,4 +1,4 @@
-# Rogue 5.4.5 JEC 057 — macOS / Linux (English)
+# Rogue 5.4.5 JEC 058 — macOS / Linux (English)
 
 This document explains how to build, run, and install Rogue 5.4.5 JEC on **macOS, Linux, and Raspberry Pi OS**, including save and score file locations. For an introduction and links to all platform guides, see the [repository README](https://github.com/leopard-gecko/rogue_5.4.5_jec). For gameplay, commands, and items, see [A Guide to the Dungeons of Doom](https://leopard-gecko.github.io/jrogue/guide.html?version=54).
 
@@ -51,10 +51,7 @@ The names `color`, `passgo`, and others in the table below are game options. `on
 | Startup language | OS language | English |
 | `color` (color display) | on | off |
 | `passgo` (automatically turn corners in passages) | on | off |
-| `idscrl` (one kind of identify scroll) | on | off |
 | `cursor` (cursor display) | off | on |
-
-An **identify scroll** reveals what an item is. Original Rogue 5.4 has five types, each for a particular category of items. Enabling `idscrl` replaces them with one type that can identify any of those categories. This option cannot be changed once a game has started; set `idscrl` (one type) or `noidscrl` (five types) in `ROGUEOPTS` before launching the game.
 
 The language and other changeable options can also be adjusted in the in-game options screen. For details, see the dungeon guide linked above.
 
@@ -130,7 +127,7 @@ You can choose individual filenames with `./configure --save-file=FILE` and `--s
 
 For the dungeon guides and other platform READMEs, see the [repository README](https://github.com/leopard-gecko/rogue_5.4.5_jec).
 
-Use `make dist.src` to create a source archive (normally `rogue-5.4.5jec.057-src.tar.gz`).
+Use `make dist.src` to create a source archive (normally `rogue-5.4.5jec.058-src.tar.gz`).
 
 ## 7. Copyright and licenses
 

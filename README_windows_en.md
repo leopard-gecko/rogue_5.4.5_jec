@@ -1,4 +1,4 @@
-# Rogue 5.4.5 JEC 057 — Windows (English)
+# Rogue 5.4.5 JEC 058 — Windows (English)
 
 This document explains how to build and run Rogue 5.4.5 JEC on **Windows 10 / 11**, including environment variables and save and score file locations. For an introduction and links to all platform guides, see the [repository README](https://github.com/leopard-gecko/rogue_5.4.5_jec). For gameplay, commands, and items, see [A Guide to the Dungeons of Doom](https://leopard-gecko.github.io/jrogue/guide.html?version=54).
 
@@ -44,10 +44,7 @@ A regular `make` uses convenient default options, while `make original` builds t
 | Startup language | Windows UI language | English |
 | `color` (color display) | on | off |
 | `passgo` (automatically turn corners in passages) | on | off |
-| `idscrl` (one kind of identify scroll) | on | off |
 | `cursor` (cursor display) | off | on |
-
-An **identify scroll** reveals what an item is. Original Rogue 5.4 has five types, each for a particular category of items. Enabling `idscrl` replaces them with one type that can identify any of those categories. This option cannot be changed once a game has started; set `idscrl` (one type) or `noidscrl` (five types) in `ROGUEOPTS` before launching the game.
 
 The language and other changeable options can also be adjusted in the in-game options screen. For details, see the dungeon guide linked above. Clean and rebuild when switching build modes.
 
@@ -169,7 +166,7 @@ To create a Windows binary distribution ZIP, run the following in MSYS2 UCRT64:
 make dist.win
 ```
 
-By default, this creates `rogue_5.4_jec057_win.zip` containing a `Rogue 5.4` folder with `rogue.exe` (regular defaults), `rogue_original.exe` (original-style defaults), Japanese and English binary-distribution READMEs, the two HTML guides, and `LICENSE.TXT`. Both executables are rebuilt from clean objects and share the default filenames `rogue.save` and `rogue.scr`. Existing saved games and scores are not deleted. ZIP creation uses `bsdtar`, included in the standard MSYS2 base installation.
+By default, this creates `rogue_5.4_jec058_win.zip` containing a `Rogue 5.4` folder with `rogue.exe` (regular defaults), `rogue_original.exe` (original-style defaults), Japanese and English binary-distribution READMEs, the two HTML guides, and `LICENSE.TXT`. Both executables are rebuilt from clean objects and share the default filenames `rogue.save` and `rogue.scr`. Existing saved games and scores are not deleted. ZIP creation uses `bsdtar`, included in the standard MSYS2 base installation.
 
 To select a different executable name, specify `PROGRAM` (or `PROG`):
 
@@ -185,7 +182,7 @@ You can create the complete source-distribution archive from the MSYS2 UCRT64 sh
 make dist.src
 ```
 
-This produces `rogue-5.4.5jec.057-src.tar.gz` from the same source manifest used on macOS/Linux, including source files for all supported platforms.
+This produces `rogue-5.4.5jec.058-src.tar.gz` from the same source manifest used on macOS/Linux, including source files for all supported platforms.
 
 | File | Purpose |
 |---|---|

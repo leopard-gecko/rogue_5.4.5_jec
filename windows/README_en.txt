@@ -1,4 +1,4 @@
-Rogue 5.4.5jec.057  Windows Edition
+Rogue 5.4.5jec.058  Windows Edition
 ======================================
 
 Rogue is a computer role-playing game that originated around 1980. You
@@ -11,12 +11,11 @@ With dungeons that change each time you play, a variety of items whose
 effects you discover and learn to use, and tense adventures where every
 decision can change your fate, it remains compelling even today.
 
-This package contains Rogue 5.4.5jec.057 for Windows 10 / 11 (64-bit).
+This package contains Rogue 5.4.5jec.058 for Windows 10 / 11 (64-bit).
 It preserves the gameplay of Rogue 5.4 while adding Japanese/English
 language switching, Japanese and emoji input, color display, animation
 delays, and compatibility with modern operating systems. The color display
-feature and the option to combine identify scrolls into one type were
-ported from Rogue 5.4.5p, released by Y.Oz Vox.
+feature incorporates work from Rogue 5.4.5p, released by Y.Oz Vox.
 
 [Included Files]
 
@@ -29,8 +28,7 @@ ported from Rogue 5.4.5p, released by Y.Oz Vox.
   README_en.txt         This file (English README)
 
 The standard and original-settings editions use the same game program,
-but differ in default settings such as language, color display, and
-identify scroll types.
+but differ in default settings such as language and color display.
 The standard edition favors convenient play. The original-settings
 edition starts in English and uses display and control defaults closer
 to the original Rogue 5.4. You can change the language in either edition.
@@ -40,13 +38,9 @@ to the original Rogue 5.4. You can change the language in either edition.
   Startup language                System locale       English
   Color                           On                  Off
   Follow corridor bends           On                  Off
-  Single identify scroll type     On                  Off
   Cursor                          Off                 On
 
 You can change color, movement, and cursor options in the game.
-The original Rogue 5.4 has five identify scroll types. The standard
-edition enables idscrl, which combines them into one type. This setting
-cannot be changed after a game has started.
 
 [Starting the Game]
 

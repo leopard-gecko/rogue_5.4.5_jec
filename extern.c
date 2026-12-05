@@ -167,12 +167,13 @@ const int e_levels[] = {
 	 0L
 };
 
+/* New games use the original five identify-scroll kinds in all builds.
+ * Restored saves still load their own idscr_md flag for compatibility. */
+int idscr_md = FALSE;
 #ifdef MODERN_ROGUE_OPTIONS
-int idscr_md = TRUE;			/* Only 1 kind of Identify Scroll */
 int	color_mode = TRUE;	/* Color Char Mode */
 int	show_cursor = FALSE;	/* Show cursor during play */
 #else
-int idscr_md = FALSE;			/* Only 1 kind of Identify Scroll */
 int	color_mode = FALSE;	/* Color Char Mode */
 int	show_cursor = TRUE;	/* Show cursor during play */
 #endif
@@ -353,16 +354,6 @@ struct obj_info things[NUMTHINGS] = {
     { 0, 4, 0, NULL, FALSE },	/* ring */
     { 0, 4, 0, NULL, FALSE },	/* stick */
 };
-struct obj_info things2[NUMTHINGS] = {
-    { 0, 27, 0, NULL, FALSE },	/* potion */
-    { 0, 30, 0, NULL, FALSE },	/* scroll */
-    { 0, 17, 0, NULL, FALSE },	/* food */
-    { 0, 8, 0, NULL, FALSE },	/* weapon */
-    { 0, 8, 0, NULL, FALSE },	/* armor */
-    { 0, 5, 0, NULL, FALSE },	/* ring */
-    { 0, 5, 0, NULL, FALSE }	/* stick */
-};
-
 struct obj_info arm_info[MAXARMORS] = {
     { JSTR_STATIC("革のよろい", "leather armor"),		     20,	 20, NULL, FALSE },
     { JSTR_STATIC("鉄環のよろい", "ring mail"),		 15,	 25, NULL, FALSE },
@@ -425,38 +416,17 @@ struct obj_info scr_info[MAXSCROLLS] = {
     { JSTR_STATIC("怪物を怒らせる", "aggravate monsters"),		 3,  20, NULL, FALSE },
     { JSTR_STATIC("よろいを守る", "protect armor"),			 2, 250, NULL, FALSE },
 };
-/* only 1 scroll */
-struct obj_info scr_info2[MAXSCROLLS] = {
-    { 0,				 8, 140, NULL, FALSE },
-    { 0,				 5, 150, NULL, FALSE },
-    { 0,				 3, 180, NULL, FALSE },
-    { 0,				 5,   5, NULL, FALSE },
-    { 0,				 8, 160, NULL, FALSE },
-    { JSTR_STATIC("持ちものの種類がわかる", "identify"),			27, 100, NULL, FALSE },
-    { 0,				 0,   0, NULL, FALSE },
-    { 0,				 0,   0, NULL, FALSE },
-    { 0,				 0,   0, NULL, FALSE },
-    { 0,				 0,   0, NULL, FALSE },
-    { 0,				 4, 200, NULL, FALSE },
-    { 0,				 4,  50, NULL, FALSE },
-    { 0,				 7, 165, NULL, FALSE },
-    { 0,				10, 150, NULL, FALSE },
-    { 0,				 5,  75, NULL, FALSE },
-    { 0,				 8, 105, NULL, FALSE },
-    { 0,				 4,  20, NULL, FALSE },
-    { 0,				 2, 250, NULL, FALSE },
-};
-
 /*
- * Re-apply only the displayed names of identify scrolls.
- * Do not change probabilities here: after init_probs(), oi_prob values
- * are cumulative tables, not raw probabilities.
+ * Preserve the generic identify name when reading an older saved game
+ * that used the former one-scroll option. New games always use five
+ * identify scrolls. Saved probabilities and discoveries are restored
+ * separately from the file; never reinitialize them here.
  */
 void
 apply_idscroll_names(void)
 {
     if (idscr_md == TRUE)
-	scr_info[S_ID_POTION].oi_name = scr_info2[S_ID_POTION].oi_name;
+	scr_info[S_ID_POTION].oi_name = JSTR("持ちものの種類がわかる", "identify");
     else
     {
 	scr_info[S_ID_POTION].oi_name = JSTR("水薬の種類がわかる", "identify potion");
@@ -465,28 +435,6 @@ apply_idscroll_names(void)
 	scr_info[S_ID_ARMOR].oi_name = JSTR("よろいの種類がわかる", "identify armor");
 	scr_info[S_ID_R_OR_S].oi_name = JSTR("指輪とつえと魔法の棒の種類がわかる", "identify ring, wand or staff");
     }
-}
-
-/*
- * Apply the one-identify-scroll probability table before init_probs().
- * This must not be called after probability tables have been initialized.
- */
-void
-apply_idscroll_initial_probabilities(void)
-{
-    int i;
-
-    if (idscr_md == TRUE)
-    {
-	for (i = 0; i < MAXSCROLLS; i++)
-	{
-	    scr_info[i].oi_prob = scr_info2[i].oi_prob;
-	    scr_info[i].oi_worth = scr_info2[i].oi_worth;
-	}
-	for (i = 0; i < NUMTHINGS; i++)
-	    things[i].oi_prob = things2[i].oi_prob;
-    }
-    apply_idscroll_names();
 }
 
 struct obj_info weap_info[MAXWEAPONS + 1] = {
@@ -708,7 +656,6 @@ jrogue_apply_language(void)
     scr_info[15].oi_name = JSTR("のろいを解く", "remove curse");
     scr_info[16].oi_name = JSTR("怪物を怒らせる", "aggravate monsters");
     scr_info[17].oi_name = JSTR("よろいを守る", "protect armor");
-    scr_info2[5].oi_name = JSTR("持ちものの種類がわかる", "identify");
     apply_idscroll_names();
     weap_info[0].oi_name = JSTR("つちほこ", "mace");
     weap_info[1].oi_name = JSTR("長い剣", "long sword");

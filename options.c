@@ -51,7 +51,6 @@ struct optstruct {
 typedef struct optstruct	OPTION;
 
 void	pr_optname(const OPTION *op);
-static int get_fixed_bool(void *vp, WINDOW *win);
 static void put_lang(void *vp);
 static int get_lang(void *vp, WINDOW *win);
 static void option_redraw(void);
@@ -84,8 +83,6 @@ static OPTION	optlist[] = {
 		 whoami,	put_str,	get_str		},
     {"fruit",	 JSTR_STATIC("好きな果物", "Fruit"),
 		 fruit,		put_str,	get_str		},
-    {"idscrl",	 JSTR_STATIC("識別の巻き物を１種類に設定（変更不可）", "1 kind of identify scroll [fixed]"),
-		 &idscr_md,	put_bool,	get_fixed_bool	},
     {"color", JSTR_STATIC("カラーで表示", "Use color mode"),
 		 &color_mode,	put_bool,	get_bool	},
     {"cursor", JSTR_STATIC("プレイ中のカーソルを表示", "Show cursor during play"),
@@ -107,11 +104,10 @@ jrogue_apply_options_language(void)
     optlist[6].o_prompt = JSTR("持ちものの表示方式", "Inventory style");
     optlist[7].o_prompt = JSTR("プレイヤー名", "Name");
     optlist[8].o_prompt = JSTR("好きな果物", "Fruit");
-    optlist[9].o_prompt = JSTR("識別の巻き物を１種類に設定（変更不可）", "1 kind of identify scroll [fixed]");
-    optlist[10].o_prompt = JSTR("カラーで表示", "Use color mode");
-    optlist[11].o_prompt = JSTR("プレイ中のカーソルを表示", "Show cursor during play");
-    optlist[12].o_prompt = JSTR("表示する言語", "Language");
-    optlist[13].o_prompt = JSTR("セーブファイル名", "Save file");
+    optlist[9].o_prompt = JSTR("カラーで表示", "Use color mode");
+    optlist[10].o_prompt = JSTR("プレイ中のカーソルを表示", "Show cursor during play");
+    optlist[11].o_prompt = JSTR("表示する言語", "Language");
+    optlist[12].o_prompt = JSTR("セーブファイル名", "Save file");
 }
 
 
@@ -425,51 +421,6 @@ get_bool(void *vp, WINDOW *win)
     waddstr(win, *bp ? JSTR("有効(T)", "True") : JSTR("無効(F)", "False"));
     jrogue_waddch(win, '\n');
     return NORM;
-}
-
-
-/*
- * get_fixed_bool:
- *	Print a boolean option that cannot be changed interactively.
- *
- * idscrl must be set before the game starts, since changing it after the
- * scroll table has been initialized would desynchronize object identities.
- * Keep the option visible, but do not let the option screen temporarily show
- * a changed value.
- */
-static int
-get_fixed_bool(void *vp, WINDOW *win)
-{
-    int *bp = (int *) vp;
-    int oy, ox;
-
-    getyx(win, oy, ox);
-    jrogue_wset_normal_attr(win);
-    waddstr(win, *bp ? JSTR("有効(T)", "True") : JSTR("無効(F)", "False"));
-
-    for (;;)
-    {
-	wmove(win, oy, ox);
-	option_refresh(win);
-	jrogue_show_cursor(TRUE);
-	switch (wreadchar(win))
-	{
-	    case '\n':
-	    case '\r':
-		wmove(win, oy, ox);
-		waddstr(win, *bp ? JSTR("有効(T)", "True") : JSTR("無効(F)", "False"));
-		wclrtoeol(win);
-		jrogue_waddch(win, '\n');
-		return NORM;
-	    case ESCAPE:
-		return QUIT;
-	    case '-':
-		return MINUS;
-	    default:
-		wmove(win, oy, ox + 10);
-		waddstr(win, JSTR("［変更不可］", "(fixed)"));
-	}
-    }
 }
 
 

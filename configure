@@ -288,7 +288,7 @@ if [ -n "$filedir" ]; then
     notice "data file directory: $filedir"
 fi
 notice "curses libs: $CURSES_LIBS"
-notice "option defaults: color, passgo, idscrl, nocursor; make original selects English with Rogue-style option defaults"
+notice "option defaults: color, passgo, nocursor; make original selects English with Rogue-style option defaults"
 if [ -n "$ja_man6dirs" ]; then
     notice "Japanese manual dirs: $ja_man6dirs"
 else

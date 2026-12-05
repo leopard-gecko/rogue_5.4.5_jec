@@ -1,4 +1,4 @@
-# Rogue 5.4.5 JEC 057 — macOS / Linux（日本語）
+# Rogue 5.4.5 JEC 058 — macOS / Linux（日本語）
 
 この文書では、**macOS、Linux、Raspberry Pi OS** でのビルド、起動、インストール、セーブ・スコアの保存先について説明します。ゲームの紹介と各OS向け文書の一覧は[リポジトリのREADME](https://github.com/leopard-gecko/rogue_5.4.5_jec)、操作方法やアイテムの説明は[「【運命の洞窟】への案内書」](https://leopard-gecko.github.io/jrogue/guide.html?version=54)をご覧ください。
 
@@ -51,10 +51,7 @@ make
 | 初期言語 | OSの設定から自動選択 | 英語 |
 | `color`（カラー表示） | on | off |
 | `passgo`（通路の角を自動で曲がる） | on | off |
-| `idscrl`（識別の巻き物を1種類にする） | on | off |
 | `cursor`（カーソル表示） | off | on |
-
-「識別の巻き物」は、持ち物の正体を調べる道具です。オリジナルのRogue 5.4では調べる道具の種類に応じて5種類ありますが、`idscrl` を有効にすると、どの種類の道具にも使える1種類にまとめられます。この設定はゲーム開始後には変更できないため、変更したい場合は起動前に `ROGUEOPTS` で `idscrl`（1種類）または `noidscrl`（5種類）を指定します。
 
 言語やその他の変更可能なオプションは、ゲーム中のオプション画面でも変更できます。詳しい説明は、「【運命の洞窟】への案内書」をご覧ください。
 
@@ -130,7 +127,7 @@ sudo make install
 
 案内書やほかのOS向けREADMEの一覧は、[リポジトリのREADME](https://github.com/leopard-gecko/rogue_5.4.5_jec)をご覧ください。
 
-`make dist.src` でソースアーカイブを生成できます（通常は `rogue-5.4.5jec.057-src.tar.gz`）。
+`make dist.src` でソースアーカイブを生成できます（通常は `rogue-5.4.5jec.058-src.tar.gz`）。
 
 ## 7. 著作権・ライセンス
 
