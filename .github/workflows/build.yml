@@ -80,10 +80,10 @@ jobs:
       - name: Stage Windows distribution
         run: |
           mkdir -p dist
-          bsdtar -xf rogue_5.4_jec057_win.zip -C dist
+          bsdtar -xf rogue_5.4_jec058_win.zip -C dist
 
       - uses: actions/upload-artifact@v6
         with:
-          name: rogue_5.4_jec057_win
+          name: rogue_5.4_jec058_win
           path: dist/
           if-no-files-found: error
