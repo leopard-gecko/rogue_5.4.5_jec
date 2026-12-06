@@ -39,7 +39,10 @@ else ifeq ($(ROGUE_BUILD),unix)
 # Override variables on the make command line when local adjustments are needed.
 ###############################################################################
 
-DISTNAME = rogue-5.4.5jec.058
+# Keep distribution names aligned with the game's version string.
+# JEC_RELEASE may be overridden (e.g. make dist.src JEC_RELEASE=059).
+JEC_RELEASE ?= $(shell sed -n 's/^const char \*release = "5\.4\.5jec\.\([0-9][0-9][0-9]\)";/\1/p' vers.c)
+DISTNAME = rogue-5.4.5jec.$(JEC_RELEASE)
 PROG ?=
 
 -include config.mk
@@ -176,6 +179,7 @@ README_FILES = README_mac_linux_ja.md README_mac_linux_en.md \
 DOCS     = $(README_FILES) rogue_ja.txt rogue_en.txt \
            rogue_ja.html rogue_en.html $(MANPAGES)
 AFILES   = Makefile Makefile.win .github/workflows/build.yml \
+           .github/workflows/build-core.yml .github/workflows/prepare-release.yml \
            windows/rogue_windows.h windows/rogue_windows_console.h configure config.h \
            rogue.6.en.in rogue.6.ja.in README.md $(README_FILES) \
            rogue_ja.txt rogue_en.txt rogue_ja.html rogue_en.html \

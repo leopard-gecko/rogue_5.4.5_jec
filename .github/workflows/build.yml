@@ -12,137 +12,26 @@ permissions:
   contents: read
 
 jobs:
-  unix:
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - { os: ubuntu-24.04, name: linux-x64 }
-          - { os: ubuntu-24.04-arm, name: linux-arm64 }
-          - { os: macos-15-intel, name: macos-intel }
-          - { os: macos-15, name: macos-arm64 }
-
-    runs-on: ${{ matrix.os }}
-
-    steps:
-      - uses: actions/checkout@v6
-
-      - name: Install Linux dependencies
-        if: runner.os == 'Linux'
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y build-essential pkg-config libncurses-dev
-
-      - name: Build
-        run: |
-          make
-          mkdir -p dist
-          cp rogue dist/
-          make clean
-          make PROGRAM=rogue_original SAVEFILE=rogue.save SCOREFILE=rogue.scr original
-          cp rogue_original dist/
-
-      - uses: actions/upload-artifact@v6
-        with:
-          name: rogue-${{ matrix.name }}
-          path: dist/
-          if-no-files-found: error
-
-  windows:
-    runs-on: windows-2025
-
-    defaults:
-      run:
-        shell: msys2 {0}
-
-    steps:
-      - name: Configure Git line endings
-        shell: pwsh
-        run: git config --global core.autocrlf input
-
-      - uses: actions/checkout@v6
-
-      - uses: msys2/setup-msys2@v2
-        with:
-          msystem: UCRT64
-          update: true
-          install: >-
-            make
-            mingw-w64-ucrt-x86_64-gcc
-            mingw-w64-ucrt-x86_64-binutils
-            mingw-w64-ucrt-x86_64-pdcurses
-
-      - name: Build Windows distribution
-        run: |
-          make dist.win
-          objdump -p rogue.exe | grep "DLL Name:" || true
-
-      # Detect the ZIP produced by make dist.win instead of naming a version.
-      # Extract it for the Actions artifact, so only one unzip is needed.
-      - name: Stage Windows distribution
-        run: |
-          set -euo pipefail
-          shopt -s nullglob
-          archives=(rogue_5.4_jec*_win.zip)
-          if (( ${#archives[@]} != 1 )); then
-            echo "Expected exactly one Windows distribution ZIP; found ${#archives[@]}." >&2
-            exit 1
-          fi
-          bsdtar -tf "${archives[0]}" > /dev/null
-          mkdir -p dist
-          bsdtar -xf "${archives[0]}" -C dist
-          test -f 'dist/Rogue 5.4/rogue.exe'
-          test -f 'dist/Rogue 5.4/rogue_original.exe'
-
-      - uses: actions/upload-artifact@v6
-        with:
-          name: rogue-5.4-jec-windows
-          path: dist/
-          if-no-files-found: error
-
-      # Keep the make dist.win ZIP intact for the draft GitHub Release.
-      - name: Upload original Windows ZIP for Release
-        if: github.event_name == 'push' && github.ref_type == 'tag'
-        uses: actions/upload-artifact@v6
-        with:
-          name: release-windows-zip
-          path: 'rogue_5.4_jec*_win.zip'
-          if-no-files-found: error
-
-  source:
-    if: github.event_name == 'push' && github.ref_type == 'tag'
-    runs-on: ubuntu-24.04
-    steps:
-      - uses: actions/checkout@v6
-
-      - name: Build source distribution
-        run: |
-          set -euo pipefail
-          shopt -s nullglob
-          make dist.src
-          archives=(*-src.tar.gz)
-          if (( ${#archives[@]} != 1 )); then
-            echo "Expected exactly one source tar.gz; found ${#archives[@]}." >&2
-            exit 1
-          fi
-          tar -tzf "${archives[0]}" | grep -E '/\.github/workflows/build\.yml$' > /dev/null
-          sha256sum "${archives[0]}"
-
-      - uses: actions/upload-artifact@v6
-        with:
-          name: release-source-tarball
-          path: '*-src.tar.gz'
-          if-no-files-found: error
+  # Ordinary push, pull request and manual CI preserve the existing builds.
+  build:
+    uses: ./.github/workflows/build-core.yml
+    permissions:
+      contents: read
 
   release:
     if: github.event_name == 'push' && github.ref_type == 'tag'
-    needs: [unix, windows, source]
+    needs: [build]
     runs-on: ubuntu-24.04
     permissions:
       contents: write
-
+    # No checkout in this job: direct gh to the intended repository.
+    env:
+      GH_REPO: ${{ github.repository }}
+    concurrency:
+      group: rogue545-release-${{ github.ref }}
+      cancel-in-progress: false
     steps:
-      - name: Download source tarball
+      - name: Download source archive
         uses: actions/download-artifact@v6
         with:
           name: release-source-tarball
@@ -154,58 +43,77 @@ jobs:
           name: release-windows-zip
           path: release/windows
 
-      - name: Verify release files and print SHA-256
+      - name: Verify release assets and version
         id: assets
         run: |
           set -euo pipefail
+          [[ "$GITHUB_REF_NAME" =~ ^v[0-9]+$ ]] || {
+            echo 'Release tag must be v followed by digits.' >&2; exit 1;
+          }
+          digits="${GITHUB_REF_NAME#v}"
+          printf -v release_number '%03d' "$((10#$digits))"
           shopt -s nullglob
-          source_files=(release/source/*.tar.gz)
-          windows_files=(release/windows/*.zip)
-          if (( ${#source_files[@]} != 1 || ${#windows_files[@]} != 1 )); then
-            echo "Expected exactly one source tar.gz and one Windows ZIP." >&2
+          sources=(release/source/*.tar.gz)
+          windows=(release/windows/*.zip)
+          if (( ${#sources[@]} != 1 || ${#windows[@]} != 1 )); then
+            echo 'Expected exactly one source tar.gz and one Windows ZIP.' >&2
             exit 1
           fi
-          source_file="${source_files[0]}"
-          windows_file="${windows_files[0]}"
-          tag_number="${GITHUB_REF_NAME#v}"
-          if [[ ! "$tag_number" =~ ^[0-9]+$ ]]; then
-            echo "Release tag must be v followed by digits." >&2
-            exit 1
-          fi
-          printf -v release_number '%03d' "$((10#$tag_number))"
-          if [[ "$(basename "$source_file")" != *".${release_number}-src.tar.gz" ||
-                "$(basename "$windows_file")" != *"${release_number}_win.zip" ]]; then
-            echo "Distribution filenames do not match tag $GITHUB_REF_NAME." >&2
-            exit 1
-          fi
+          source_file="${sources[0]}"
+          windows_file="${windows[0]}"
+          [[ "$(basename "$source_file")" == "rogue-5.4.5jec.${release_number}-src.tar.gz" ]] || {
+            echo 'Source filename does not match the tag.' >&2; exit 1;
+          }
+          [[ "$(basename "$windows_file")" == "rogue_5.4_jec${release_number}_win.zip" ]] || {
+            echo 'Windows filename does not match the tag.' >&2; exit 1;
+          }
           tar -tzf "$source_file" > /dev/null
           unzip -tq "$windows_file" > /dev/null
-          sha256sum "$source_file"
-          sha256sum "$windows_file"
-          source_sha=$(sha256sum "$source_file" | cut -d' ' -f1)
+          unzip -Z -1 "$windows_file" | grep -Fx 'Rogue 5.4/rogue.exe' > /dev/null
+          unzip -Z -1 "$windows_file" | grep -Fx 'Rogue 5.4/rogue_original.exe' > /dev/null
           echo "source_file=$source_file" >> "$GITHUB_OUTPUT"
           echo "windows_file=$windows_file" >> "$GITHUB_OUTPUT"
-          {
-            echo '### Source tar.gz SHA-256 (for Homebrew)'
-            echo '```text'
-            printf '%s  %s\n' "$source_sha" "$(basename "$source_file")"
-            echo '```'
-          } >> "$GITHUB_STEP_SUMMARY"
+          echo "release_number=$release_number" >> "$GITHUB_OUTPUT"
 
-      - name: Create draft Release and attach both files
+      - name: Create draft Release from original archives
         env:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ github.ref_name }}
           SOURCE_FILE: ${{ steps.assets.outputs.source_file }}
           WINDOWS_FILE: ${{ steps.assets.outputs.windows_file }}
+          RELEASE_NUMBER: ${{ steps.assets.outputs.release_number }}
         run: |
           set -euo pipefail
-          if gh release view "$TAG" > /dev/null 2>&1; then
-            echo "Release $TAG already exists; leaving it unchanged." >&2
+          if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" > /dev/null 2>&1; then
+            echo "Release $TAG already exists. It will not be changed." >&2
             exit 1
           fi
           gh release create "$TAG" "$SOURCE_FILE" "$WINDOWS_FILE" \
-            --verify-tag \
-            --draft \
-            --title "Rogue 5.4.5 JEC ${TAG#v}" \
-            --notes "Rogue 5.4.5 JEC ${TAG#v} source and Windows distribution."
+            --repo "$GITHUB_REPOSITORY" \
+            --verify-tag --draft \
+            --title "Rogue 5.4.5 JEC $RELEASE_NUMBER" \
+            --notes "Rogue 5.4.5 JEC $RELEASE_NUMBER source and Windows distribution."
+
+      - name: Show attached SHA-256 values for Homebrew
+        env:
+          SOURCE_FILE: ${{ steps.assets.outputs.source_file }}
+          WINDOWS_FILE: ${{ steps.assets.outputs.windows_file }}
+        run: |
+          set -euo pipefail
+          source_sha=$(sha256sum "$SOURCE_FILE" | cut -d ' ' -f 1)
+          windows_sha=$(sha256sum "$WINDOWS_FILE" | cut -d ' ' -f 1)
+          echo "Source SHA-256: $source_sha"
+          echo "Windows SHA-256: $windows_sha"
+          {
+            echo '### Draft Release assets'
+            echo ''
+            echo 'Source tar.gz (for Homebrew Formula):'
+            echo '```text'
+            printf '%s  %s\n' "$source_sha" "$(basename "$SOURCE_FILE")"
+            echo '```'
+            echo ''
+            echo 'Original Windows ZIP:'
+            echo '```text'
+            printf '%s  %s\n' "$windows_sha" "$(basename "$WINDOWS_FILE")"
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"

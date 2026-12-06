@@ -1,0 +1,205 @@
+name: Build Rogue 5.4.5 JEC (shared jobs)
+
+# Called by normal CI/tag pushes and by the browser-only Prepare release job.
+on:
+  workflow_call:
+    inputs:
+      target_sha:
+        description: Exact commit to build (empty means the triggering commit)
+        type: string
+        required: false
+        default: ''
+      release_number:
+        description: Three-digit release number (empty for normal CI)
+        type: string
+        required: false
+        default: ''
+
+permissions:
+  contents: read
+
+jobs:
+  unix:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: ubuntu-24.04, name: linux-x64 }
+          - { os: ubuntu-24.04-arm, name: linux-arm64 }
+          - { os: macos-15-intel, name: macos-intel }
+          - { os: macos-15, name: macos-arm64 }
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: ${{ inputs.target_sha || github.sha }}
+
+      - name: Install Linux dependencies
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y build-essential pkg-config libncurses-dev
+
+      - name: Build normal and original editions
+        run: |
+          make
+          mkdir -p dist
+          cp rogue dist/
+          make clean
+          make PROGRAM=rogue_original SAVEFILE=rogue.save SCOREFILE=rogue.scr original
+          cp rogue_original dist/
+
+      - uses: actions/upload-artifact@v6
+        with:
+          name: rogue-${{ matrix.name }}
+          path: dist/
+          if-no-files-found: error
+
+  windows:
+    runs-on: windows-2025
+    defaults:
+      run:
+        shell: msys2 {0}
+    steps:
+      - name: Configure Git line endings
+        shell: pwsh
+        run: git config --global core.autocrlf input
+
+      - uses: actions/checkout@v6
+        with:
+          ref: ${{ inputs.target_sha || github.sha }}
+
+      - uses: msys2/setup-msys2@v2
+        with:
+          msystem: UCRT64
+          update: true
+          install: >-
+            make
+            mingw-w64-ucrt-x86_64-gcc
+            mingw-w64-ucrt-x86_64-binutils
+            mingw-w64-ucrt-x86_64-pdcurses
+            libarchive
+            unzip
+
+      - name: Select release number when packaging a release
+        env:
+          REQUESTED_RELEASE: ${{ inputs.release_number }}
+        run: |
+          set -euo pipefail
+          release_number=''
+          if [[ -n "$REQUESTED_RELEASE" ]]; then
+            [[ "$REQUESTED_RELEASE" =~ ^[0-9]{3}$ ]] || {
+              echo 'Prepared release number must contain exactly three digits.' >&2
+              exit 1
+            }
+            release_number="$REQUESTED_RELEASE"
+          elif [[ "$GITHUB_EVENT_NAME" == 'push' && "${GITHUB_REF_TYPE:-}" == 'tag' ]]; then
+            [[ "$GITHUB_REF_NAME" =~ ^v[0-9]+$ ]] || {
+              echo 'Release tags must start with v and contain only digits.' >&2
+              exit 1
+            }
+            digits="${GITHUB_REF_NAME#v}"
+            printf -v release_number '%03d' "$((10#$digits))"
+          fi
+          if [[ -n "$release_number" ]]; then
+            echo "JEC_RELEASE=$release_number" >> "$GITHUB_ENV"
+          fi
+
+      # make dist.win builds both EXEs and the original Windows ZIP.
+      - name: Build Windows distribution
+        run: |
+          set -euo pipefail
+          if [[ -n "${JEC_RELEASE:-}" ]]; then
+            make dist.win JEC_RELEASE="$JEC_RELEASE"
+          else
+            make dist.win
+          fi
+          objdump -p rogue.exe | grep 'DLL Name:' || true
+          shopt -s nullglob
+          archives=(rogue_5.4_jec*_win.zip)
+          if (( ${#archives[@]} != 1 )); then
+            echo "Expected one Windows distribution ZIP, found ${#archives[@]}." >&2
+            exit 1
+          fi
+          test -s "${archives[0]}"
+          echo "WIN_ZIP=${archives[0]}" >> "$GITHUB_ENV"
+
+      - name: Validate and stage Windows distribution
+        run: |
+          set -euo pipefail
+          bsdtar -tf "$WIN_ZIP" > /dev/null
+          mkdir -p dist-artifact
+          bsdtar -xf "$WIN_ZIP" -C dist-artifact
+          test -s 'dist-artifact/Rogue 5.4/rogue.exe'
+          test -s 'dist-artifact/Rogue 5.4/rogue_original.exe'
+          test -s 'dist-artifact/Rogue 5.4/README_ja.txt'
+          test -s 'dist-artifact/Rogue 5.4/README_en.txt'
+
+      # The Actions download remains usable with a single unzip.
+      - uses: actions/upload-artifact@v6
+        with:
+          name: rogue-5.4-jec-windows
+          path: dist-artifact/
+          if-no-files-found: error
+
+      # The draft Release gets make dist.win's original ZIP, without nesting.
+      - name: Stage original ZIP for Release
+        if: (github.event_name == 'push' && github.ref_type == 'tag') || inputs.release_number != ''
+        run: |
+          set -euo pipefail
+          mkdir -p dist-release-zip
+          cp "$WIN_ZIP" dist-release-zip/
+          test -s "dist-release-zip/$(basename "$WIN_ZIP")"
+
+      - uses: actions/upload-artifact@v6
+        if: (github.event_name == 'push' && github.ref_type == 'tag') || inputs.release_number != ''
+        with:
+          name: release-windows-zip
+          path: dist-release-zip/
+          if-no-files-found: error
+          compression-level: 0
+
+  source:
+    if: (github.event_name == 'push' && github.ref_type == 'tag') || inputs.release_number != ''
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: ${{ inputs.target_sha || github.sha }}
+
+      - name: Generate source archive from selected commit
+        env:
+          REQUESTED_RELEASE: ${{ inputs.release_number }}
+        run: |
+          set -euo pipefail
+          if [[ -n "$REQUESTED_RELEASE" ]]; then
+            [[ "$REQUESTED_RELEASE" =~ ^[0-9]{3}$ ]] || exit 1
+            release_number="$REQUESTED_RELEASE"
+          else
+            [[ "$GITHUB_REF_NAME" =~ ^v[0-9]+$ ]] || exit 1
+            digits="${GITHUB_REF_NAME#v}"
+            printf -v release_number '%03d' "$((10#$digits))"
+          fi
+          grep -Fxq "const char *release = \"5.4.5jec.${release_number}\";" vers.c || {
+            echo "vers.c does not match release ${release_number}; update it before releasing." >&2
+            exit 1
+          }
+          make dist.src JEC_RELEASE="$release_number"
+          source_file="rogue-5.4.5jec.${release_number}-src.tar.gz"
+          test -s "$source_file"
+          contents=$(tar -tzf "$source_file")
+          for item in .github/workflows/build.yml \
+                      .github/workflows/build-core.yml \
+                      .github/workflows/prepare-release.yml; do
+            grep -Fq "/$item" <<< "$contents" || {
+              echo "Source archive is missing $item." >&2
+              exit 1
+            }
+          done
+          sha256sum "$source_file"
+
+      - uses: actions/upload-artifact@v6
+        with:
+          name: release-source-tarball
+          path: 'rogue-5.4.5jec.*-src.tar.gz'
+          if-no-files-found: error
