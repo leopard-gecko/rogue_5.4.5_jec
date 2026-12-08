@@ -190,7 +190,10 @@ jobs:
           contents=$(tar -tzf "$source_file")
           for item in .github/workflows/build.yml \
                       .github/workflows/build-core.yml \
-                      .github/workflows/prepare-release.yml; do
+                      .github/workflows/prepare-release.yml \
+                      scripts/generate-homebrew-formulas.py \
+                      homebrew/templates/rogue54.rb.in \
+                      homebrew/templates/rogue54-wizard.rb.in; do
             grep -Fq "/$item" <<< "$contents" || {
               echo "Source archive is missing $item." >&2
               exit 1

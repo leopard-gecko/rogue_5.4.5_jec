@@ -24,13 +24,19 @@ jobs:
     runs-on: ubuntu-24.04
     permissions:
       contents: write
-    # No checkout in this job: direct gh to the intended repository.
+    # Always direct gh commands to this repository, even after checkout.
     env:
       GH_REPO: ${{ github.repository }}
     concurrency:
       group: rogue545-release-${{ github.ref }}
       cancel-in-progress: false
     steps:
+      - name: Checkout the tested source for Homebrew templates
+        uses: actions/checkout@v6
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+
       - name: Download source archive
         uses: actions/download-artifact@v6
         with:
@@ -75,6 +81,19 @@ jobs:
           echo "windows_file=$windows_file" >> "$GITHUB_OUTPUT"
           echo "release_number=$release_number" >> "$GITHUB_OUTPUT"
 
+      - name: Generate and validate Homebrew Formulas
+        env:
+          RELEASE_TAG: ${{ github.ref_name }}
+          SOURCE_FILE: ${{ steps.assets.outputs.source_file }}
+        run: |
+          set -euo pipefail
+          python3 scripts/generate-homebrew-formulas.py \
+            --tag "$RELEASE_TAG" \
+            --source "$SOURCE_FILE" \
+            --output-dir homebrew-formulas
+          ruby -c homebrew-formulas/rogue54.rb
+          ruby -c homebrew-formulas/rogue54-wizard.rb
+
       - name: Create draft Release from original archives
         env:
           GH_TOKEN: ${{ github.token }}
@@ -94,6 +113,15 @@ jobs:
             --title "Rogue 5.4.5 JEC $RELEASE_NUMBER" \
             --notes "Rogue 5.4.5 JEC $RELEASE_NUMBER source and Windows distribution."
 
+      # These Formulas are deliberately NOT published to homebrew-game here:
+      # the Release download URL becomes available only after publication.
+      - name: Upload Homebrew Formulas as an Actions artifact
+        uses: actions/upload-artifact@v6
+        with:
+          name: homebrew-formulas-${{ github.ref_name }}
+          path: homebrew-formulas/
+          if-no-files-found: error
+
       - name: Show attached SHA-256 values for Homebrew
         env:
           SOURCE_FILE: ${{ steps.assets.outputs.source_file }}
@@ -111,6 +139,9 @@ jobs:
             echo '```text'
             printf '%s  %s\n' "$source_sha" "$(basename "$SOURCE_FILE")"
             echo '```'
+            echo ''
+            echo 'Homebrew Formula files are available in this run under Artifacts.'
+            echo 'Publish the draft Release before updating homebrew-game.'
             echo ''
             echo 'Original Windows ZIP:'
             echo '```text'

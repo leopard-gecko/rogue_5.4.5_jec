@@ -180,6 +180,8 @@ DOCS     = $(README_FILES) rogue_ja.txt rogue_en.txt \
            rogue_ja.html rogue_en.html $(MANPAGES)
 AFILES   = Makefile Makefile.win .github/workflows/build.yml \
            .github/workflows/build-core.yml .github/workflows/prepare-release.yml \
+           scripts/generate-homebrew-formulas.py \
+           homebrew/templates/rogue54.rb.in homebrew/templates/rogue54-wizard.rb.in \
            windows/rogue_windows.h windows/rogue_windows_console.h configure config.h \
            rogue.6.en.in rogue.6.ja.in README.md $(README_FILES) \
            rogue_ja.txt rogue_en.txt rogue_ja.html rogue_en.html \
