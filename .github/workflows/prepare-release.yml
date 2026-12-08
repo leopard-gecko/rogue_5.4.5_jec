@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
     inputs:
       tag_name:
-        description: 'New release tag (e.g. v059, v060)'
+        description: 'Release tag (test current v058, or prepare new v059)'
         type: string
         required: true
       target_commit:
@@ -14,6 +14,11 @@ on:
         type: string
         required: false
         default: ''
+      test_mode:
+        description: 'Test only: build and generate Formulas without creating tag or Release'
+        type: boolean
+        required: false
+        default: false
 
 permissions:
   contents: read
@@ -30,12 +35,13 @@ jobs:
       tag_name: ${{ steps.check.outputs.tag_name }}
       release_number: ${{ steps.check.outputs.release_number }}
     steps:
-      - name: Validate tag, commit and unused release name
+      - name: Validate tag, commit and release name (when publishing)
         id: check
         env:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ inputs.tag_name }}
           REQUESTED_COMMIT: ${{ inputs.target_commit }}
+          TEST_MODE: ${{ inputs.test_mode }}
         run: |
           set -euo pipefail
           if [[ ! "$TAG" =~ ^v[0-9]{3}$ ]]; then
@@ -55,15 +61,21 @@ jobs:
             echo 'Cannot verify the requested commit.' >&2
             exit 1
           fi
-          refs=$(gh api "repos/${GITHUB_REPOSITORY}/git/matching-refs/tags/${TAG}" --jq '.[].ref')
-          if grep -Fxq "refs/tags/$TAG" <<< "$refs"; then
-            echo "Tag $TAG already exists; stopping without changes." >&2
-            exit 1
-          fi
-          releases=$(gh api --paginate "repos/${GITHUB_REPOSITORY}/releases?per_page=100" --jq '.[].tag_name')
-          if grep -Fxq "$TAG" <<< "$releases"; then
-            echo "Release $TAG already exists; stopping without changes." >&2
-            exit 1
+          if [[ "$TEST_MODE" == 'true' ]]; then
+            # Allow testing the current version even when its tag and Release
+            # already exist. The test never creates or changes either one.
+            echo "TEST MODE: $TAG may already exist; no tag or Release will be created."
+          else
+            refs=$(gh api "repos/${GITHUB_REPOSITORY}/git/matching-refs/tags/${TAG}" --jq '.[].ref')
+            if grep -Fxq "refs/tags/$TAG" <<< "$refs"; then
+              echo "Tag $TAG already exists; stopping without changes." >&2
+              exit 1
+            fi
+            releases=$(gh api --paginate "repos/${GITHUB_REPOSITORY}/releases?per_page=100" --jq '.[].tag_name')
+            if grep -Fxq "$TAG" <<< "$releases"; then
+              echo "Release $TAG already exists; stopping without changes." >&2
+              exit 1
+            fi
           fi
           echo "target_sha=$target_sha" >> "$GITHUB_OUTPUT"
           echo "tag_name=$TAG" >> "$GITHUB_OUTPUT"
@@ -94,6 +106,7 @@ jobs:
       release_number: ${{ needs.check.outputs.release_number }}
 
   draft:
+    name: ${{ inputs.test_mode && 'Test release assets (no publication)' || 'Create draft Release' }}
     needs: [check, build]
     runs-on: ubuntu-24.04
     permissions:
@@ -171,6 +184,7 @@ jobs:
           ruby -c homebrew-formulas/rogue54-wizard.rb
 
       - name: Recheck names and create tag at the tested commit
+        if: ${{ !inputs.test_mode }}
         env:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ needs.check.outputs.tag_name }}
@@ -198,6 +212,7 @@ jobs:
           echo "Created tag $TAG at $TARGET_SHA"
 
       - name: Create draft Release with the original archives
+        if: ${{ !inputs.test_mode }}
         env:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ needs.check.outputs.tag_name }}
@@ -218,7 +233,7 @@ jobs:
       - name: Upload Homebrew Formulas as an Actions artifact
         uses: actions/upload-artifact@v6
         with:
-          name: homebrew-formulas-${{ needs.check.outputs.tag_name }}
+          name: homebrew-formulas-${{ inputs.test_mode && 'test-' || '' }}${{ needs.check.outputs.tag_name }}
           path: homebrew-formulas/
           if-no-files-found: error
 
@@ -226,6 +241,7 @@ jobs:
         env:
           SOURCE_FILE: ${{ steps.assets.outputs.source_file }}
           WINDOWS_FILE: ${{ steps.assets.outputs.windows_file }}
+          TEST_MODE: ${{ inputs.test_mode }}
         run: |
           set -euo pipefail
           source_sha=$(sha256sum "$SOURCE_FILE" | cut -d ' ' -f 1)
@@ -233,7 +249,16 @@ jobs:
           echo "Source: $(basename "$SOURCE_FILE")"
           echo "SHA-256: $source_sha"
           {
-            echo '### Prepared draft Release assets'
+            if [[ "$TEST_MODE" == 'true' ]]; then
+              echo '### Test completed: no tag or Release was created'
+              echo ''
+              echo 'The existing tag/Release was not modified.'
+              echo 'The Formula files are a PREVIEW ONLY: their SHA-256 describes this'
+              echo 'test tar.gz, not the asset in any existing published Release.'
+              echo 'Do not upload these test Formulas to homebrew-game.'
+            else
+              echo '### Prepared draft Release assets'
+            fi
             echo ''
             echo 'Source tar.gz (for Homebrew Formula):'
             echo '```text'
@@ -241,7 +266,11 @@ jobs:
             echo '```'
             echo ''
             echo 'Homebrew Formula files are available in this run under Artifacts.'
-            echo 'Publish the draft Release before updating homebrew-game.'
+            if [[ "$TEST_MODE" == 'true' ]]; then
+              echo 'Test artifacts are for checking generation only, not Homebrew installation.'
+            else
+              echo 'Publish the draft Release before updating homebrew-game.'
+            fi
             echo ''
             echo 'Original Windows ZIP:'
             echo '```text'
