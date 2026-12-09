@@ -67,10 +67,10 @@ jobs:
           fi
           source_file="${sources[0]}"
           windows_file="${windows[0]}"
-          [[ "$(basename "$source_file")" == "rogue-5.4.5jec.${release_number}-src.tar.gz" ]] || {
+          [[ "$(basename "$source_file")" == "rogue-5.4.5jec-src.tar.gz" ]] || {
             echo 'Source filename does not match the tag.' >&2; exit 1;
           }
-          [[ "$(basename "$windows_file")" == "rogue_5.4_jec${release_number}_win.zip" ]] || {
+          [[ "$(basename "$windows_file")" == "rogue_5.4_jec_win.zip" ]] || {
             echo 'Windows filename does not match the tag.' >&2; exit 1;
           }
           tar -tzf "$source_file" > /dev/null

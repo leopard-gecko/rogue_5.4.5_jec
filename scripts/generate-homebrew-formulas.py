@@ -26,7 +26,7 @@ def main():
         parser.error("release tag must be v followed by decimal digits")
     # Keep the supplied tag spelling EXACTLY; v059 and v59 are different URLs.
     release_number = f"{int(args.tag[1:]):03d}"
-    expected_name = f"rogue-5.4.5jec.{release_number}-src.tar.gz"
+    expected_name = "rogue-5.4.5jec-src.tar.gz"
     if args.source.name != expected_name:
         parser.error(f"source archive must be {expected_name}, got {args.source.name}")
     if not args.source.is_file() or args.source.stat().st_size == 0:

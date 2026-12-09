@@ -81,48 +81,14 @@ jobs:
             libarchive
             unzip
 
-      - name: Select release number when packaging a release
-        env:
-          REQUESTED_RELEASE: ${{ inputs.release_number }}
-        run: |
-          set -euo pipefail
-          release_number=''
-          if [[ -n "$REQUESTED_RELEASE" ]]; then
-            [[ "$REQUESTED_RELEASE" =~ ^[0-9]{3}$ ]] || {
-              echo 'Prepared release number must contain exactly three digits.' >&2
-              exit 1
-            }
-            release_number="$REQUESTED_RELEASE"
-          elif [[ "$GITHUB_EVENT_NAME" == 'push' && "${GITHUB_REF_TYPE:-}" == 'tag' ]]; then
-            [[ "$GITHUB_REF_NAME" =~ ^v[0-9]+$ ]] || {
-              echo 'Release tags must start with v and contain only digits.' >&2
-              exit 1
-            }
-            digits="${GITHUB_REF_NAME#v}"
-            printf -v release_number '%03d' "$((10#$digits))"
-          fi
-          if [[ -n "$release_number" ]]; then
-            echo "JEC_RELEASE=$release_number" >> "$GITHUB_ENV"
-          fi
-
       # make dist.win builds both EXEs and the original Windows ZIP.
       - name: Build Windows distribution
         run: |
           set -euo pipefail
-          if [[ -n "${JEC_RELEASE:-}" ]]; then
-            make dist.win JEC_RELEASE="$JEC_RELEASE"
-          else
-            make dist.win
-          fi
+          make dist.win
           objdump -p rogue.exe | grep 'DLL Name:' || true
-          shopt -s nullglob
-          archives=(rogue_5.4_jec*_win.zip)
-          if (( ${#archives[@]} != 1 )); then
-            echo "Expected one Windows distribution ZIP, found ${#archives[@]}." >&2
-            exit 1
-          fi
-          test -s "${archives[0]}"
-          echo "WIN_ZIP=${archives[0]}" >> "$GITHUB_ENV"
+          test -s rogue_5.4_jec_win.zip
+          echo "WIN_ZIP=rogue_5.4_jec_win.zip" >> "$GITHUB_ENV"
 
       - name: Validate and stage Windows distribution
         run: |
@@ -168,24 +134,14 @@ jobs:
           ref: ${{ inputs.target_sha || github.sha }}
 
       - name: Generate source archive from selected commit
-        env:
-          REQUESTED_RELEASE: ${{ inputs.release_number }}
         run: |
           set -euo pipefail
-          if [[ -n "$REQUESTED_RELEASE" ]]; then
-            [[ "$REQUESTED_RELEASE" =~ ^[0-9]{3}$ ]] || exit 1
-            release_number="$REQUESTED_RELEASE"
-          else
-            [[ "$GITHUB_REF_NAME" =~ ^v[0-9]+$ ]] || exit 1
-            digits="${GITHUB_REF_NAME#v}"
-            printf -v release_number '%03d' "$((10#$digits))"
-          fi
-          grep -Fxq "const char *release = \"5.4.5jec.${release_number}\";" vers.c || {
-            echo "vers.c does not match release ${release_number}; update it before releasing." >&2
+          grep -Fxq 'const char *release = "5.4.5jec";' vers.c || {
+            echo 'vers.c must declare the fixed game version 5.4.5jec.' >&2
             exit 1
           }
-          make dist.src JEC_RELEASE="$release_number"
-          source_file="rogue-5.4.5jec.${release_number}-src.tar.gz"
+          make dist.src
+          source_file="rogue-5.4.5jec-src.tar.gz"
           test -s "$source_file"
           contents=$(tar -tzf "$source_file")
           for item in .github/workflows/build.yml \
@@ -204,5 +160,5 @@ jobs:
       - uses: actions/upload-artifact@v6
         with:
           name: release-source-tarball
-          path: 'rogue-5.4.5jec.*-src.tar.gz'
+          path: 'rogue-5.4.5jec-src.tar.gz'
           if-no-files-found: error

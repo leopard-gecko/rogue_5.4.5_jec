@@ -39,10 +39,10 @@ else ifeq ($(ROGUE_BUILD),unix)
 # Override variables on the make command line when local adjustments are needed.
 ###############################################################################
 
-# Keep distribution names aligned with the game's version string.
-# JEC_RELEASE may be overridden (e.g. make dist.src JEC_RELEASE=059).
-JEC_RELEASE ?= $(shell sed -n 's/^const char \*release = "5\.4\.5jec\.\([0-9][0-9][0-9]\)";/\1/p' vers.c)
-DISTNAME = rogue-5.4.5jec.$(JEC_RELEASE)
+# Source and binary archive names are independent of GitHub Release tags.
+# The game version is fixed in vers.c; only Releases and Homebrew Formulas
+# carry a distribution number.
+DISTNAME = rogue-5.4.5jec
 PROG ?=
 
 -include config.mk
