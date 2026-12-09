@@ -54,9 +54,6 @@ main(int argc, char **argv)
 #ifdef _WIN32
     jrogue_enable_vt_truecolor();
 #endif
-#ifdef __CYGWIN__
-    setenv("TERMINFO", "terminfo", 1);
-#endif
 
     md_init();
 #ifdef _WIN32
@@ -85,16 +82,11 @@ main(int argc, char **argv)
      * get home and options from environment
      */
 
-#ifdef __CYGWIN__
-    jrogue_strlcpy(file_name, DEFAULT_SAVEFILE, MAXSTR);
-#else
     jrogue_strlcpy(home, md_gethomedir(), MAXSTR);
 
-	if (strlen(home) > MAXSTR - strlen(DEFAULT_SAVEFILE) - 1)
-		*home = 0;
+    if (strlen(home) > MAXSTR - strlen(DEFAULT_SAVEFILE) - 1)
+        *home = 0;
     jrogue_strlcpy(file_name, DEFAULT_SAVEFILE, MAXSTR);
-
-#endif
 
 #ifdef _WIN32
     env = jrogue_rogueopts_utf8();
@@ -109,10 +101,6 @@ main(int argc, char **argv)
         free(env);
 #endif
     }
-    /* New games always use the original five identify-scroll types.
-     * The legacy idscrl/noidscrl options are no longer accepted; only
-     * restored saves may load a different flag from state.c. */
-    idscr_md = FALSE;
     jrogue_apply_language();
     if (!had_rogueopts || whoami[0] == '\0')
     {
@@ -457,13 +445,10 @@ playit(void)
 	see_floor = FALSE;
     }
 
-#ifndef MODERN_ROGUE_OPTIONS
-    /* RRP 5.4.5 original default: select clear-style inventory when
-     * the terminal supports clearing to the end of the line.  Modern
-     * builds retain their existing default inventory presentation. */
+    /* As in Rogue 5.4.5, select clear-style inventory when the terminal
+     * supports clearing to the end of the line. ROGUEOPTS may override it. */
     if (md_hasclreol())
 	inv_type = INV_CLEAR;
-#endif
 
     /*
      * parse environment declaration of options

@@ -20,6 +20,7 @@
 #include <curses.h>
 #include <locale.h>
 #include "rogue.h"
+#include "jec/draw.h"
 #include "score.h"
 #include "jec/unicode_text.h"
 #ifdef _WIN32
@@ -562,17 +563,27 @@ restore(const char *file)
     }
     setup();
 
+    /* A restored WINDOW contains only displayed chars/curses attributes,
+     * not the new semantic cache. Never carry the previous session's map
+     * into this one; rebuild it from the visible saved screen on success. */
+    jec_draw_reset();
     if ((err = rs_restore_file(inf)) != 0)
     {
 	restore_terminal_background();
 	jrogue_endwin();
 	fclose(inf);
-	printf("%s: %s\n",
-	    JSTR("セーブファイルが壊れているか、最後まで読み込めません",
-	         "Save file is damaged or incomplete"),
-	    strerror(err));
+	if (err == RS_RESTORE_LEGACY_IDENTIFY)
+	    printf("%s", JSTR(
+	        "このセーブは廃止された識別の巻き物1種類モードを使用しているため、再開できません。\n",
+	        "Cannot restore a save using the retired single-identify-scroll mode.\n"));
+	else
+	    printf("%s: %s\n",
+	        JSTR("セーブファイルが壊れているか、最後まで読み込めません",
+	             "Save file is damaged or incomplete"),
+	        strerror(err));
 	return FALSE;
     }
+    jec_draw_import_visible_screen();
     /*
      * we do not close the file so that we will have a hold of the
      * inode for as long as possible
@@ -636,7 +647,6 @@ restore(const char *file)
 #ifndef _WIN32
     fclose(inf);
 #endif
-    apply_idscroll_names();
     show_restored_filename(file);
     jrogue_restore_cursor();
     playit();

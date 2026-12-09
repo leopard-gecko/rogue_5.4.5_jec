@@ -13,14 +13,39 @@
 #include <stdlib.h>
 #include <curses.h>
 #include "rogue.h"
+#include "jec/draw.h"
 
 #define DRAGONSHOT  5	/* one chance in DRAGONSHOT that a dragon will flame */
 
 static coord ch_ret;				/* Where chasing takes you */
 
 /*
+ * jec_monster_is_live:
+ *     A reflected dragon bolt may kill its own caster.  Test membership
+ *     before dereferencing the caster after a chase action; comparing a
+ *     pointer is safe even when the former monster was freed.
+ */
+static int
+jec_monster_is_live(const THING *monster)
+{
+    const THING *tp;
+
+    for (tp = mlist; tp != NULL; tp = next(tp))
+        if (tp == monster)
+            return TRUE;
+    return FALSE;
+}
+
+/*
  * runners:
- *	Make all the running monsters move.
+ *     Preserve the original turn's monster roster and linked-list order.
+ *     A new monster is attached to the head of mlist and must not receive
+ *     an extra move in the same turn.  Unlike the original saved-next loop,
+ *     this also handles monsters removed during another monster's action.
+ *
+ *     ISPROCESSED is a temporary "pending at turn start" marker.  Clear
+ *     it before acting so a removed monster never needs to be touched
+ *     again.  Newly created monsters start without this flag.
  */
 void
 runners(void)
@@ -29,66 +54,60 @@ runners(void)
     int wastarget;
     coord orig_pos;
 
-    /*
-     * JEC safety fix relative to RRP Rogue 5.4.5: the original loop
-     * saved next(tp) before move_monst().  An action can remove another
-     * monster (e.g., via reflected dragon flame), leaving that saved
-     * pointer dangling.  A monster may also remove itself after stealing.
-     * Re-scan the live list and mark each selected monster ISPROCESSED so
-     * that surviving monsters are not selected again during this turn.
-     */
     for (tp = mlist; tp != NULL; tp = next(tp))
-	tp->t_flags &= ~ISPROCESSED;
+        tp->t_flags |= ISPROCESSED;
 
     for (;;)
     {
-	for (tp = mlist; tp != NULL; tp = next(tp))
-	    if (!on(*tp, ISPROCESSED))
-		break;
-	if (tp == NULL)
-	    break;
+        for (tp = mlist; tp != NULL; tp = next(tp))
+            if (on(*tp, ISPROCESSED))
+                break;
+        if (tp == NULL)
+            break;
 
-	tp->t_flags |= ISPROCESSED;
-	if (!on(*tp, ISHELD) && on(*tp, ISRUN))
-	{
-	    orig_pos = tp->t_pos;
-	    wastarget = on(*tp, ISTARGET);
-	    if (move_monst(tp) == -1)
-		continue;
-	    /* RRP did not check whether the second flying move removed tp. */
-	    if (on(*tp, ISFLY) && dist_cp(&hero, &tp->t_pos) >= 3)
-		if (move_monst(tp) == -1)
-		    continue;
-	    if (wastarget && !ce(orig_pos, tp->t_pos))
-	    {
-		tp->t_flags &= ~ISTARGET;
-		to_death = FALSE;
-	    }
-	}
+        tp->t_flags &= ~ISPROCESSED;
+        if (!on(*tp, ISHELD) && on(*tp, ISRUN))
+        {
+            orig_pos = tp->t_pos;
+            wastarget = on(*tp, ISTARGET);
+            if (move_monst(tp) == -1)
+                continue;
+            if (on(*tp, ISFLY) && dist_cp(&hero, &tp->t_pos) >= 3)
+                if (move_monst(tp) == -1)
+                    continue;
+            if (wastarget && !ce(orig_pos, tp->t_pos))
+            {
+                tp->t_flags &= ~ISTARGET;
+                to_death = FALSE;
+            }
+        }
     }
 
+    /* Also remove any markers inherited from malformed save data. */
     for (tp = mlist; tp != NULL; tp = next(tp))
-	tp->t_flags &= ~ISPROCESSED;
+        tp->t_flags &= ~ISPROCESSED;
 
     if (has_hit)
     {
-	endmsg();
-	has_hit = FALSE;
+        endmsg();
+        has_hit = FALSE;
     }
 }
 
 /*
  * move_monst:
- *	Execute a single turn of running for a monster
+ *     Execute a single turn of running for a monster.  A dragon can
+ *     disappear when its own flame is reflected, even when do_chase()
+ *     returns normally.  Do not use its fields after it leaves mlist.
  */
 int
 move_monst(THING *tp)
 {
     if (!on(*tp, ISSLOW) || tp->t_turn)
-	if (do_chase(tp) == -1)
+        if (do_chase(tp) == -1 || !jec_monster_is_live(tp))
             return(-1);
     if (on(*tp, ISHASTE))
-	if (do_chase(tp) == -1)
+        if (do_chase(tp) == -1 || !jec_monster_is_live(tp))
             return(-1);
     tp->t_turn ^= TRUE;
     return(0);
@@ -106,7 +125,7 @@ relocate(THING *th, const coord *new_loc)
 
     if (!ce(*new_loc, th->t_pos))
     {
-	jrogue_mvaddch(th->t_pos.y, th->t_pos.x, th->t_oldch);
+	jec_draw_visible_at(th->t_pos.y, th->t_pos.x, th->t_oldch);
 	th->t_room = roomin(new_loc);
 	set_oldch(th, new_loc);
 	oroom = th->t_room;
@@ -119,12 +138,10 @@ relocate(THING *th, const coord *new_loc)
     }
     move(new_loc->y, new_loc->x);
     if (see_monst(th))
-	jrogue_addch(th->t_disguise);
+	jec_draw_visible_here(th->t_disguise);
     else if (on(player, SEEMONST))
     {
-	jrogue_standout();
-	jrogue_addch(th->t_type);
-	jrogue_standend();
+	jec_draw_detected_here(th->t_type);
     }
 }
 
@@ -196,6 +213,8 @@ over:
 	    if (has_hit)
 		endmsg();
 	    fire_bolt(&th->t_pos, &delta, JSTR("炎", "flame"));
+	    if (!jec_monster_is_live(th))
+		return(-1); /* reflected flame killed the caster */
 	    running = FALSE;
 	    count = 0;
 	    quiet = 0;

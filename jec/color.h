@@ -1,34 +1,23 @@
 /*
- * JEC shared color tables and color initialization.
+ * JEC terminal color state and compatibility drawing entrypoints.
  * See LICENSE.TXT for copyright and licensing information.
  */
 #ifndef JROGUE_COLOR_H
 #define JROGUE_COLOR_H
 
-#define JROGUE_PAIR_NORMAL 7
-#define JROGUE_PAIR_PROJECTILE_RED 44
-#define JROGUE_PAIR_PROJECTILE_CYAN 45
-#define JROGUE_PAIR_PROJECTILE_YELLOW 46
-#define JROGUE_PAIR_WIN_GREEN 50
-#define JROGUE_PAIR_WIN_YELLOW 51
-#define JROGUE_PAIR_MAX 51
+#include "jec/render.h"
 
-extern int ccolor[0x60];
-extern int fcolor[];
-extern int bcolor[];
-extern int hcolor[];
-
-/* JEC color/standout drawing wrappers (stage 2).
+/* Semantic color/standout wrappers for original-Rogue call sites.
  * Include after curses has declared chtype and WINDOW. */
 extern int mystout;
 
-void mvaddch_projectile(int y, int x, int ch, int pair);
 int jrogue_addch(const chtype c);
 int jrogue_waddch(WINDOW *wn, const chtype c);
 int jrogue_mvaddch(int y, int x, const chtype c);
 int jrogue_mvwaddch(WINDOW *wn, int y, int x, const chtype c);
 int jrogue_standout(void);
 int jrogue_standend(void);
+void jrogue_set_special_attr(enum jec_special_kind kind);
 
 void jrogue_refresh_display(void);
 void start_custom_color(void);

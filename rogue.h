@@ -756,6 +756,9 @@ int	roll(int number, int sides);
 int	roll_em(const THING *thatt, THING *thdef, const THING *weap, int hurl);
 void	rollwand(void);
 struct room *roomin(const coord *cp);
+/* Older JEC saves may contain the retired one-identify-scroll game rule.
+ * Reject those saves before unlinking them, without restoring that rule. */
+#define RS_RESTORE_LEGACY_IDENTIFY (-1)
 int	rs_save_file(FILE *savef);
 int	rs_restore_file(FILE *inf);
 void	runners(void);
@@ -836,4 +839,3 @@ void	whatis(int insist, int type);
 void	wield(void);
 int	wreadchar(WINDOW *win);
 void msleep(int sleeptime);
-void apply_idscroll_names(void);

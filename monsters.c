@@ -13,6 +13,7 @@
 #include <curses.h>
 #include <string.h>
 #include "rogue.h"
+#include "jec/draw.h"
 #include <ctype.h>
 
 /*
@@ -141,12 +142,10 @@ wanderer(void)
     new_monster(tp, randmonster(TRUE), &cp);
     if (on(player, SEEMONST))
     {
-	jrogue_standout();
 	if (!on(player, ISHALU))
-	    jrogue_addch(tp->t_type);
+	    jec_draw_detected_here(tp->t_type);
 	else
-	    jrogue_addch(rnd(26) + 'A');
-	jrogue_standend();
+	    jec_draw_detected_illusion_here(rnd(26) + 'A');
     }
     runto(&tp->t_pos);
 #ifdef MASTER

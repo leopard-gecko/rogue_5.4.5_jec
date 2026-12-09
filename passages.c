@@ -13,6 +13,7 @@
 #include <stdlib.h>
 #include <curses.h>
 #include "rogue.h"
+#include "jec/draw.h"
 
 /*
  * do_passages:
@@ -341,12 +342,10 @@ add_pass(void)
 		if (pp->p_monst != NULL)
 		    pp->p_monst->t_oldch = pp->p_ch;
 		else if (pp->p_flags & F_REAL)
-		    jrogue_addch(ch);
+		    jec_draw_visible_here(ch);
 		else
 		{
-		    jrogue_standout();
-		    jrogue_addch((pp->p_flags & F_PASS) ? PASSAGE : DOOR);
-		    jrogue_standend();
+		    jec_draw_detected_here((pp->p_flags & F_PASS) ? PASSAGE : DOOR);
 		}
 	    }
 	}

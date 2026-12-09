@@ -789,9 +789,8 @@ jrogue_windows_option_vt_restore_nonbmp(WINDOW *win)
 }
 
 /*
- * fcolor[] and bcolor[] use ANSI/xterm color numbers.  PDCurses has
- * platform-specific color constants; the Unix build keeps its existing
- * curses mapping and palette unchanged.
+ * The independent JEC RGB palette uses ANSI/xterm color numbers.
+ * PDCurses uses platform-specific constants for the first sixteen colors.
  */
 static const short jrogue_ansi_to_pdc[16] = {
     COLOR_BLACK, COLOR_RED, COLOR_GREEN, COLOR_YELLOW,

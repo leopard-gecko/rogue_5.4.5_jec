@@ -45,11 +45,7 @@ int  kamikaze = FALSE;			/* to_death really to DEATH */
 int  lower_msg = FALSE;			/* Messages should start w/lower case */
 int  move_on = FALSE;			/* Next move shouldn't pick up items */
 int  msg_esc = FALSE;			/* Check for ESC from msg's --More-- */
-#ifdef MODERN_ROGUE_OPTIONS
-int  passgo = TRUE;			/* Follow passages */
-#else
 int  passgo = FALSE;			/* Follow passages */
-#endif
 int  playing = TRUE;			/* True until he quits */
 int  q_comm = FALSE;			/* Are we executing a 'Q' command? */
 int  running = FALSE;			/* True if player is running */
@@ -167,9 +163,6 @@ const int e_levels[] = {
 	 0L
 };
 
-/* New games use the original five identify-scroll kinds in all builds.
- * Restored saves still load their own idscr_md flag for compatibility. */
-int idscr_md = FALSE;
 #ifdef MODERN_ROGUE_OPTIONS
 int	color_mode = TRUE;	/* Color Char Mode */
 int	show_cursor = FALSE;	/* Show cursor during play */
@@ -416,27 +409,6 @@ struct obj_info scr_info[MAXSCROLLS] = {
     { JSTR_STATIC("怪物を怒らせる", "aggravate monsters"),		 3,  20, NULL, FALSE },
     { JSTR_STATIC("よろいを守る", "protect armor"),			 2, 250, NULL, FALSE },
 };
-/*
- * Preserve the generic identify name when reading an older saved game
- * that used the former one-scroll option. New games always use five
- * identify scrolls. Saved probabilities and discoveries are restored
- * separately from the file; never reinitialize them here.
- */
-void
-apply_idscroll_names(void)
-{
-    if (idscr_md == TRUE)
-	scr_info[S_ID_POTION].oi_name = JSTR("持ちものの種類がわかる", "identify");
-    else
-    {
-	scr_info[S_ID_POTION].oi_name = JSTR("水薬の種類がわかる", "identify potion");
-	scr_info[S_ID_SCROLL].oi_name = JSTR("巻き物の種類がわかる", "identify scroll");
-	scr_info[S_ID_WEAPON].oi_name = JSTR("武器の種類がわかる", "identify weapon");
-	scr_info[S_ID_ARMOR].oi_name = JSTR("よろいの種類がわかる", "identify armor");
-	scr_info[S_ID_R_OR_S].oi_name = JSTR("指輪とつえと魔法の棒の種類がわかる", "identify ring, wand or staff");
-    }
-}
-
 struct obj_info weap_info[MAXWEAPONS + 1] = {
     { JSTR_STATIC("つちほこ", "mace"),				11,   8, NULL, FALSE },
     { JSTR_STATIC("長い剣", "long sword"),			11,  15, NULL, FALSE },
@@ -656,7 +628,6 @@ jrogue_apply_language(void)
     scr_info[15].oi_name = JSTR("のろいを解く", "remove curse");
     scr_info[16].oi_name = JSTR("怪物を怒らせる", "aggravate monsters");
     scr_info[17].oi_name = JSTR("よろいを守る", "protect armor");
-    apply_idscroll_names();
     weap_info[0].oi_name = JSTR("つちほこ", "mace");
     weap_info[1].oi_name = JSTR("長い剣", "long sword");
     weap_info[2].oi_name = JSTR("短弓", "short bow");

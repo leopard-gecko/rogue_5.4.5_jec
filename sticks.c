@@ -20,6 +20,7 @@
 #include <unistd.h>
 #endif
 #include "rogue.h"
+#include "jec/draw.h"
 
 /*
  * fix_stick:
@@ -128,7 +129,7 @@ do_zap(void)
 		    case WS_INVIS:
 			tp->t_flags |= ISINVIS;
 			if (cansee(y, x))
-			    jrogue_mvaddch(y, x, tp->t_oldch);
+			    jec_draw_visible_at(y, x, tp->t_oldch);
 			break;
 		    case WS_POLYMORPH:
 		    {
@@ -137,13 +138,13 @@ do_zap(void)
 			pp = tp->t_pack;
 			detach(mlist, tp);
 			if (see_monst(tp))
-			    jrogue_mvaddch(y, x, chat(y, x));
+			    jec_draw_visible_at(y, x, chat(y, x));
 			oldch = tp->t_oldch;
 			delta.y = y;
 			delta.x = x;
 			new_monster(tp, monster = rnd(26) + 'A', &delta);
 			if (see_monst(tp))
-			    jrogue_mvaddch(y, x, monster);
+			    jec_draw_visible_at(y, x, monster);
 			tp->t_oldch = oldch;
 			tp->t_pack = pp;
 			ws_info[WS_POLYMORPH].oi_know |= see_monst(tp);
@@ -154,7 +155,7 @@ do_zap(void)
 			tp->t_flags &= ~(ISINVIS|CANHUH);
 			tp->t_disguise = tp->t_type;
 			if (see_monst(tp))
-			    jrogue_mvaddch(y, x, tp->t_disguise);
+			    jec_draw_visible_at(y, x, tp->t_disguise);
 			break;
 		    case WS_TELAWAY:
 		    case WS_TELTO:
@@ -328,10 +329,9 @@ fire_bolt(const coord *start, coord *dir, const char *name)
     THING *tp;
     int dirch = 0, ch;
     int hit_hero, used, changed;
-    int beam_pair;
+    enum jec_effect_kind beam_kind;
     coord pos;
-    coord spotpos[BOLT_LENGTH];
-    chtype oldch[BOLT_LENGTH];
+    struct jec_draw_overlay beam_cells[BOLT_LENGTH];
     THING bolt = {0};
 
     bolt.o_type = WEAPON;
@@ -342,11 +342,11 @@ fire_bolt(const coord *start, coord *dir, const char *name)
     bolt.o_dplus = 0;
     weap_info[FLAME].oi_name = name;
     if (strcmp(name, JSTR("炎", "flame")) == 0)
-        beam_pair = JROGUE_PAIR_PROJECTILE_RED;
+        beam_kind = JEC_EFFECT_RAY_RED;
     else if (strcmp(name, JSTR("いなずま", "bolt")) == 0)
-        beam_pair = JROGUE_PAIR_PROJECTILE_YELLOW;
+        beam_kind = JEC_EFFECT_RAY_YELLOW;
     else
-        beam_pair = JROGUE_PAIR_PROJECTILE_CYAN;
+        beam_kind = JEC_EFFECT_RAY_CYAN;
     switch (dir->y + dir->x)
     {
 	case 0: dirch = '/';
@@ -360,7 +360,7 @@ fire_bolt(const coord *start, coord *dir, const char *name)
     saved_count = 0;
     /* Count non-wall beam steps, as in the original.  Using an integer
      * permits a bounce on the very first step without making a pointer
-     * one element before spotpos[]. */
+     * one element before the saved beam array. */
     for (step = 0; step < BOLT_LENGTH && !used; step++)
     {
 	pos.y += dir->y;
@@ -451,22 +451,24 @@ def:
 		 * Save the original display only on its first visit; otherwise
 		 * a previously drawn ray glyph would be restored as a ghost. */
 		for (i = 0; i < saved_count; i++)
-		    if (ce(spotpos[i], pos))
+		    if (beam_cells[i].y == pos.y &&
+		        beam_cells[i].x == pos.x)
 			break;
 		if (i == saved_count)
 		{
-		    spotpos[saved_count] = pos;
-		    oldch[saved_count] = mvinch(pos.y, pos.x);
+		    (void)jec_draw_overlay_begin(&beam_cells[saved_count],
+		                                 pos.y, pos.x);
 		    saved_count++;
 		}
-		mvaddch_projectile(pos.y, pos.x, dirch, beam_pair);
+		(void)jec_draw_effect_at(pos.y, pos.x, dirch,
+		    beam_kind);
 		msleep(50);
 		jrogue_restore_cursor();
 		jrogue_refresh_window(stdscr);
 	}
     }
     for (i = 0; i < saved_count; i++)
-	mvaddch(spotpos[i].y, spotpos[i].x, oldch[i]);
+	(void)jec_draw_overlay_restore(&beam_cells[i]);
     jrogue_set_normal_attr();
 }
 

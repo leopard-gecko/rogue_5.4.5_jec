@@ -2030,8 +2030,10 @@ rs_save_file(FILE *savef)
     rs_write_int(savef, terse);
     rs_write_int(savef, tombstone);
 
+    /* Preserve the settings field and its bit positions for existing saves.
+     * Bit 0 was the removed single-identify-scroll game option and is
+     * intentionally never written; color/cursor still use bits 1 and 2. */
     i = 0;
-    if (idscr_md)	i |= 1;
     if (color_mode)	i |= 2;
     if (show_cursor)	i |= 4;
     rs_write_int(savef, i);
@@ -2152,7 +2154,13 @@ rs_restore_file(FILE *savef)
     rs_read_int(savef, &tombstone);
 
     rs_read_int(savef, &i);
-    idscr_md	= (i&1) ? TRUE : FALSE;
+    if (encerror())
+        return encclearerr();
+    /* The old game rule changes scroll probabilities and identifications;
+     * silently translating it would not reproduce the original game.
+     * Reject before restore() can unlink the source save file. */
+    if (i & 1)
+        return RS_RESTORE_LEGACY_IDENTIFY;
     color_mode	= (i&2) ? TRUE : FALSE;
     show_cursor	= (i&4) ? TRUE : FALSE;
 

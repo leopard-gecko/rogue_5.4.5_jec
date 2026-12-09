@@ -16,6 +16,7 @@
 #include <string.h>
 #include <ctype.h>
 #include "rogue.h"
+#include "jec/draw.h"
 
 #define	EQSTR(a, b)	(strcmp(a, b) == 0)
 
@@ -116,7 +117,7 @@ fight(const coord *mp, const THING *weap, int thrown)
 	tp->t_disguise = 'X';
 	if (on(player, ISHALU)) {
 	    ch = rnd(26) + 'A';
-	    jrogue_mvaddch(tp->t_pos.y, tp->t_pos.x, ch);
+	    jec_draw_visible_at(tp->t_pos.y, tp->t_pos.x, ch);
 	}
 	msg(choose_str(JSTR("しまった！そいつは汚い生き物だ！", "heavy!  That's a nasty critter!"),
 		       JSTR("待て！そいつはゼロックだ！", "wait!  That's a xeroc!")));
@@ -182,7 +183,7 @@ attack(THING *mp)
     {
 	mp->t_disguise = 'X';
 	if (on(player, ISHALU))
-	    jrogue_mvaddch(mp->t_pos.y, mp->t_pos.x, rnd(26) + 'A');
+	    jec_draw_illusion_at(mp->t_pos.y, mp->t_pos.x, rnd(26) + 'A');
     }
     mname = set_mname(mp);
     oldhp = pstats.s_hpt;
@@ -732,7 +733,7 @@ remove_mon(const coord *mp, THING *tp, int waskill)
 	    discard_object(obj);
     }
     moat(mp->y, mp->x) = NULL;
-    jrogue_mvaddch(mp->y, mp->x, tp->t_oldch);
+    jec_draw_visible_at(mp->y, mp->x, tp->t_oldch);
     detach(mlist, tp);
     if (on(*tp, ISTARGET))
     {

@@ -10,33 +10,16 @@
 #include <curses.h>
 #include <stdio.h>
 #include "rogue.h"
+#include "jec/terminal_palette.h"
+#include "jec/draw.h"
 #ifdef _WIN32
 #include "windows/rogue_windows_console.h"
 #endif
 
-int	ccolor[0x60] =
-{
-/*      !  "  #  $  %  &  '  (  )  *  +  ,  -  .  /  */
-     0,13,13,42,13,48,12,12,13,13,12,47,13,41,11,13,
-/*   0  1  2  3  4  5  6  7  8  9  :  ;  <  =  >  ?  */
-     0, 0, 0, 0, 0, 0, 0, 0, 0, 0,13,13,13,13,13,13,
-/*   @  A  B  C  D  E  F  G  H  I  J  K  L  M  N  O  */
-    49,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,
-/*   P  Q  R  S  T  U  V  W  X  Y  Z  [  \  ]  ^  _  */
-    30,31,32,33,34,35,36,37,38,39,40,13,13,13,14,13,
-/*   `  a  b  c  d  e  f  g  h  i  j  k  l  m  n  o  */
-    13, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
-/*   p  q  r  s  t  u  v  w  x  y  z  {  |  }  ~     */
-     0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,13,41,13,13,13
-
-};
-
-/*		          0   1   2   3   4	  5   6   7   8   9  10  11  12  13  14  15  16  17  18  19  20  21  22  23  24  25  26  27  28  29  30  31  32  33  34  35  36  37  38  39  40  41  42  43  44  45  46  47  48  49  */
-int fcolor[] = { 0, 1, 2, 3, 4, 5, 6, JROGUE_PAIR_NORMAL, 2, 3, 255, 248, 180, 180, 161, 14, 144, 223, 46, 130, 70, 252, 108, 15, 112, 166, 49, 207, 123, 153, 20, 189, 214, 34, 131, 245, 33, 59, 160, 117, 99, 145, 242, 59, 210, 117, 222, 173, 248, 254, 114, 221};
-int hcolor[] = {  0,  1,  1,  0,  1,  1,  1,  0,  2,  1,  1,  1,  1,  1,  1,  1,  1,  1,  1,  1,  1,  1,  1,  1,  1,  1,  1,  1,  1,  1,  1,  1,  1,  1,  1,  1,  1,  1,  1,  1,  1,  1,  1,  1,  1,  1,  1,  1,  1,  1,  1,  1};
-int bcolor[] = { -1, -1, -1, -1, -1, -1, -1,  0, -1, -1, 17, 17, 17, 17, 17, 17, 17, 17, 17, 17, 17, 17, 17, 17, 17, 17, 17, 17, 17, 17, 17, 17, 17, 17, 17, 17, 17, 17, 17, 17, 17,  0,  0, -1, 17, 17, 17,  0, 17, 17, -1, -1};
-
-
+/* The historical character-to-color and indexed-attribute tables have
+ * deliberately been retired.  Render roles and RGB choices belong to
+ * jec/palette.c; curses pair allocation belongs to terminal_palette.c.
+ * Pair 7 remains reserved as a neutral text style for old saved screens. */
 static int
 jrogue_can_use_true_black_background(void)
 {
@@ -46,67 +29,37 @@ jrogue_can_use_true_black_background(void)
 const char *
 jrogue_black_background_ansi(void)
 {
-    return jrogue_can_use_true_black_background()
-        ? "\033[48;5;16m"
-        : "\033[40m";
-}
-
-static void
-jrogue_use_true_black_background_pairs(void)
-{
-    int i;
-
-    if (!jrogue_can_use_true_black_background())
-        return;
-
-    for (i = 1; i <= JROGUE_PAIR_MAX; i++)
-        if (bcolor[i] == COLOR_BLACK || bcolor[i] == -1)
-            bcolor[i] = 16;
-}
-
-
-static short
-jrogue_platform_color(int color)
-{
-#ifdef _WIN32
-    return jrogue_windows_palette_color(color);
-#else
-    return (short) color;
-#endif
+    return jrogue_can_use_true_black_background() ? "\033[48;5;16m" : "\033[40m";
 }
 
 void
 start_custom_color(void)
 {
-    int i;
+    short foreground, background;
 
     start_color();
     use_default_colors();
-
-    /*
-     * Some terminals display curses/ANSI color 0 as dark gray instead of
-     * true black.  Also, cells drawn with the default background (-1) can
-     * reveal the terminal profile background instead of the game background.
-     * On 256-color terminals, use xterm color 16 for every black/default
-     * background cell so color mode remains consistently black.
-     */
-    jrogue_use_true_black_background_pairs();
-
 #ifdef _WIN32
-    /* Exact xterm RGB for all available game colors, including regular
-     * text, tombstone, victory art, monsters, items and the blue floor. */
+    /* Windows Terminal needs the JEC RGB color definitions, and the
+     * platform-specific ANSI -> PDCurses color-number conversion. */
     jrogue_windows_init_palette();
 #else
-    /* Retain the original macOS/Linux background redefinition unchanged. */
     if (can_change_color() && COLORS > 16)
-	init_color(16, 0, 0, 0);
+        (void)init_color(16, 0, 0, 0);
     if (can_change_color() && COLORS > 17)
-	init_color(17, 0, 0, 250);
+        (void)init_color(17, 0, 0, 250);
 #endif
-    for (i = 1; i <= JROGUE_PAIR_MAX; i++)
-	init_pair((short)i, jrogue_platform_color(fcolor[i]),
-                  jrogue_platform_color(bcolor[i]));
-
+    /* Do not reuse the retired indexed-color pair definitions. Preserve only a
+     * normal background pair to support text and preexisting save cells. */
+    foreground = COLOR_WHITE;
+    background = (COLORS > 16) ? 16 : COLOR_BLACK;
+#ifdef _WIN32
+    foreground = jrogue_windows_palette_color(foreground);
+    background = jrogue_windows_palette_color(background);
+#endif
+    if (has_colors() && COLOR_PAIRS > JEC_TERMINAL_PAIR_TEXT)
+        (void)init_pair(JEC_TERMINAL_PAIR_TEXT, foreground, background);
+    jec_terminal_palette_init();
     jrogue_apply_color_background();
 }
 
@@ -133,7 +86,14 @@ write_ansi(const char *seq)
 chtype
 jrogue_normal_attr(void)
 {
-    return COLOR_PAIR(JROGUE_PAIR_NORMAL) | A_NORMAL;
+    struct jec_visual visual = {JEC_VIS_TEXT, 0, 0};
+    chtype attr;
+    if (color_mode_applied != FALSE &&
+        jec_terminal_palette_attr(visual, 1, &attr))
+        return attr;
+    if (has_colors() && COLOR_PAIRS > JEC_TERMINAL_PAIR_TEXT)
+        return COLOR_PAIR(JEC_TERMINAL_PAIR_TEXT) | A_NORMAL;
+    return A_NORMAL;
 }
 
 void
@@ -245,261 +205,132 @@ restore_terminal_background(void)
     write_ansi("\033[39;49m");
 }
 
-/* Curses wrappers for the JEC color/standout display.
- * Bodies and call ordering are retained from extern.c. */
+/* Compatibility entrypoints for original-Rogue drawing call sites.
+ * They share the independent semantic palette; no character-to-pair table
+ * or indexed display-attribute selection is involved.  The original names
+ * remain until all game call sites can be typed explicitly. */
 int mystout = FALSE;
 
-/* PDCursesMod's VT backend does not treat A_STANDOUT as reverse video
- * when using 64-bit chtype: it brightens the background instead.  Use an
- * explicit A_REVERSE for Windows so wizard/detection monsters are inverted.
- * Retain the original standout() semantics on macOS/Linux. */
 #ifdef _WIN32
-#define JROGUE_STANDOUT_ATTR A_REVERSE
+#define JROGUE_DETECTION_ATTR A_REVERSE
 #else
-#define JROGUE_STANDOUT_ATTR A_STANDOUT
+#define JROGUE_DETECTION_ATTR A_STANDOUT
 #endif
 
-static int
-jrogue_color_index(chtype c, int *ccp)
+static chtype
+jec_color_cell_attr(chtype glyph)
 {
-    int ch;
+    struct jec_visual visual = jec_draw_visible_kind(glyph);
+    chtype attr = A_NORMAL;
 
-    ch = (int) CCHAR(c);
-    if (ch < 0x20 || ch >= 0x20 + (int)(sizeof ccolor / sizeof ccolor[0]))
-	return FALSE;
-    *ccp = ccolor[ch - 0x20];
-    return TRUE;
+    if (mystout || (glyph & (A_REVERSE | A_STANDOUT)) != 0)
+        visual.flags |= JEC_VIS_REVERSE;
+    if (glyph & A_BLINK)
+        visual.flags |= JEC_VIS_BLINK;
+    if (color_mode_applied != FALSE &&
+        jec_terminal_palette_attr(visual, 1, &attr))
+        return attr;
+    if (visual.flags & JEC_VIS_REVERSE)
+        attr |= JROGUE_DETECTION_ATTR;
+    if (visual.flags & JEC_VIS_BLINK)
+        attr |= A_BLINK;
+    return attr;
 }
 
-
-void
-mvaddch_projectile(int y, int x, int ch, int pair)
+/* Do not carry stale saved-screen A_COLOR into new renders.  A_ALTCHARSET
+ * and the displayed character itself are still forwarded unchanged. */
+static chtype
+jec_color_character(chtype glyph)
 {
-    if (color_mode_applied != FALSE) {
-	attrset(COLOR_PAIR(pair) | A_NORMAL);
-	mvaddch(y, x, ch);
-	jrogue_set_normal_attr();
-    }
-    else
-	jrogue_mvaddch(y, x, ch);
+    return glyph & ~(A_COLOR | A_REVERSE | A_STANDOUT | A_BLINK);
 }
 
 int
-jrogue_addch(const chtype c)
+jrogue_addch(const chtype glyph)
 {
-    int cc, rc;
-
-    if (color_mode_applied != FALSE && jrogue_color_index(c, &cc))
-    {
-	switch (hcolor[cc])
-	{
-	case 0:
-	    attrset(cc == 0 ? jrogue_normal_attr() : (COLOR_PAIR(cc) | A_NORMAL));
-	    break;
-	case 1:
-	    attrset(cc == 0 ? jrogue_normal_attr() : (COLOR_PAIR(cc) | A_NORMAL));
-	    break;
-	case 2:
-	    attrset(COLOR_PAIR(cc) | A_REVERSE | A_BLINK);
-	    break;
-	case 3:
-	    attrset(COLOR_PAIR(cc) | A_REVERSE );
-	    break;
-	default:
-	    attrset(COLOR_PAIR(cc) | A_BLINK);
-	    break;
-	}
-    }
-    /* Both color and monochrome drawings must honor explicit reverse
-     * video in c; a palette change must not discard monster detection. */
-    if (mystout || (c & (A_REVERSE | A_STANDOUT)) != 0)
-	attron(JROGUE_STANDOUT_ATTR);
-    rc = addch(c);
-    if (color_mode_applied == FALSE)
-	standend();
-    else
-	jrogue_set_normal_attr();
+    int rc;
+    (void)attrset(jec_color_cell_attr(glyph));
+    rc = addch(jec_color_character(glyph));
+    jrogue_set_normal_attr();
     return rc;
 }
 
 int
-jrogue_waddch(WINDOW *wn, const chtype c)
+jrogue_mvaddch(int y, int x, const chtype glyph)
 {
-    int cc, rc;
-
-    if (color_mode_applied != FALSE && jrogue_color_index(c, &cc))
-    {
-	switch (hcolor[cc])
-	{
-	case 0:
-	    wattrset(wn, cc == 0 ? jrogue_normal_attr() : (COLOR_PAIR(cc) | A_NORMAL));
-	    break;
-	case 1:
-	    wattrset(wn, cc == 0 ? jrogue_normal_attr() : (COLOR_PAIR(cc) | A_NORMAL));
-	    break;
-	case 2:
-	    wattrset(wn, COLOR_PAIR(cc) | A_REVERSE | A_BLINK);
-	    break;
-	case 3:
-	    wattrset(wn, COLOR_PAIR(cc) | A_REVERSE );
-	    break;
-	default:
-	    wattrset(wn, COLOR_PAIR(cc) | A_BLINK);
-	    break;
-	}
-    }
-    /* Apply highlighting on the destination window, including mono mode.
-     * Input attributes alone are not sufficient across curses backends. */
-    if (mystout || (c & (A_REVERSE | A_STANDOUT)) != 0)
-	wattron(wn, JROGUE_STANDOUT_ATTR);
-    rc = waddch(wn, c);
-    /* Reset the window we wrote to, not stdscr.  Otherwise a mono
-     * wizard map can leak reverse video into subsequent cells. */
-    jrogue_wset_normal_attr(wn);
+    int rc;
+    (void)attrset(jec_color_cell_attr(glyph));
+    rc = mvaddch(y, x, jec_color_character(glyph));
+    jrogue_set_normal_attr();
     return rc;
 }
 
 int
-jrogue_mvaddch(int y, int x, const chtype c)
+jrogue_waddch(WINDOW *win, const chtype glyph)
 {
-    int cc, rc;
-
-    if (color_mode_applied != FALSE && jrogue_color_index(c, &cc))
-    {
-	switch (hcolor[cc])
-	{
-	case 0:
-	    attrset(cc == 0 ? jrogue_normal_attr() : (COLOR_PAIR(cc) | A_NORMAL));
-	    break;
-	case 1:
-	    attrset(cc == 0 ? jrogue_normal_attr() : (COLOR_PAIR(cc) | A_NORMAL));
-	    break;
-	case 2:
-	    attrset(COLOR_PAIR(cc) | A_REVERSE | A_BLINK);
-	    break;
-	case 3:
-	    attrset(COLOR_PAIR(cc) | A_REVERSE );
-	    break;
-	default:
-	    attrset(COLOR_PAIR(cc) | A_BLINK);
-	    break;
-	}
-    }
-    /* Both color and monochrome drawings must honor explicit reverse
-     * video in c; a palette change must not discard monster detection. */
-    if (mystout || (c & (A_REVERSE | A_STANDOUT)) != 0)
-	attron(JROGUE_STANDOUT_ATTR);
-    rc = mvaddch(y, x, c);
-    if (color_mode_applied == FALSE)
-	standend();
-    else
-	jrogue_set_normal_attr();
+    int rc;
+    (void)wattrset(win, jec_color_cell_attr(glyph));
+    rc = waddch(win, jec_color_character(glyph));
+    jrogue_wset_normal_attr(win);
     return rc;
 }
 
 int
-jrogue_mvwaddch(WINDOW *wn, int y, int x, const chtype c)
+jrogue_mvwaddch(WINDOW *win, int y, int x, const chtype glyph)
 {
-    int cc, rc;
-
-    if (color_mode_applied != FALSE && jrogue_color_index(c, &cc))
-    {
-	switch (hcolor[cc])
-	{
-	case 0:
-	    wattrset(wn, cc == 0 ? jrogue_normal_attr() : (COLOR_PAIR(cc) | A_NORMAL));
-	    break;
-	case 1:
-	    wattrset(wn, cc == 0 ? jrogue_normal_attr() : (COLOR_PAIR(cc) | A_NORMAL));
-	    break;
-	case 2:
-	    wattrset(wn, COLOR_PAIR(cc) | A_REVERSE | A_BLINK);
-	    break;
-	case 3:
-	    wattrset(wn, COLOR_PAIR(cc) | A_REVERSE );
-	    break;
-	default:
-	    wattrset(wn, COLOR_PAIR(cc) | A_BLINK);
-	    break;
-	}
-    }
-    /* Apply highlighting on the destination window, including mono mode.
-     * Input attributes alone are not sufficient across curses backends. */
-    if (mystout || (c & (A_REVERSE | A_STANDOUT)) != 0)
-	wattron(wn, JROGUE_STANDOUT_ATTR);
-    rc = mvwaddch(wn, y, x, c);
-    /* Reset the window we wrote to, not stdscr.  Otherwise a mono
-     * wizard map can leak reverse video into subsequent cells. */
-    jrogue_wset_normal_attr(wn);
+    int rc;
+    (void)wattrset(win, jec_color_cell_attr(glyph));
+    rc = mvwaddch(win, y, x, jec_color_character(glyph));
+    jrogue_wset_normal_attr(win);
     return rc;
 }
 
 int
 jrogue_standout(void)
 {
-    int rc;
-    
-#ifdef _WIN32
-    /* A_STANDOUT is not reverse video in PDCursesMod VT color mode. */
-    rc = attron(JROGUE_STANDOUT_ATTR);
-#else
-    rc = standout();
-#endif
     mystout = TRUE;
-    return rc;
+    return attron(JROGUE_DETECTION_ATTR);
 }
 
 int
 jrogue_standend(void)
 {
-    int rc;
-
-    rc = standend();
-    if (color_mode_applied != FALSE)
-        jrogue_set_normal_attr();
+    int rc = standend();
     mystout = FALSE;
+    jrogue_set_normal_attr();
     return rc;
 }
 
-
+/* Death/win art uses typed styles rather than magic curses-pair indices. */
+void
+jrogue_set_special_attr(enum jec_special_kind kind)
+{
+    struct jec_visual visual = {JEC_VIS_SPECIAL, kind, 0};
+    chtype attr;
+    if (color_mode && jec_terminal_palette_attr(visual, 1, &attr))
+        (void)attrset(attr);
+    else
+        (void)attrset(A_NORMAL);
+}
 
 void
 jrogue_refresh_display(void)
 {
-    int i, j;
-    chtype saved_map[(STATLINE - 1) * NUMCOLS];
+    /* The live curses screen, not Rogue's internal dungeon arrays, is the
+     * authoritative display. Capture it before bkgd() changes attributes;
+     * the semantic cache may be partial, stale, or imported from an old save. */
+    struct jec_draw_repaint_snapshot snapshot;
 
-    /* Capture character and detection/wizard highlighting BEFORE bkgd()
-     * changes the color pairs in the live screen.  Recolor the characters
-     * using the current palette while retaining reverse/standout semantics. */
-    for (j = 1; j < STATLINE; j++)
-	for (i = 0; i < NUMCOLS; i++)
-	    saved_map[(j - 1) * NUMCOLS + i] = mvinch(j, i);
-
-    color_mode = (color_mode) ? 1 : 0;
+    jec_draw_repaint_capture(&snapshot);
+    color_mode = color_mode ? 1 : 0;
     color_mode_applied = color_mode;
 
     jrogue_apply_color_background();
     jrogue_set_normal_attr();
-    /* Row 0 is the message line, not part of the ASCII dungeon map.
-     * In particular, the restore filename message may contain Japanese
-     * (or other Unicode) characters.  Masking mvinch() with 0x7f and
-     * rewriting each cell corrupts them into ASCII/control characters.
-     * Leave the message line intact; msg()/endmsg() redraw it as needed. */
-    for (i = 0; i < NUMCOLS; i++)
-	for (j = 1; j < STATLINE; j++)
-	{
-	    chtype old = saved_map[(j - 1) * NUMCOLS + i];
-	    chtype glyph = (old & 0x7f) |
-	                   (old & (A_REVERSE | A_STANDOUT));
-	    jrogue_mvaddch(j, i, glyph);
-	}
+    jec_draw_repaint_apply(&snapshot);
 
-    /*
-     * The status line is intentionally not redrawn by the map loop above.
-     * When color is switched off, its old color-pair attributes can otherwise
-     * remain visible until some numeric status value changes.
-     */
+    /* Preserve the original Rogue status update. The message row (which can contain
+     * Japanese/Unicode text) is never reconstructed by this routine. */
     move(STATLINE, 0);
     jrogue_set_normal_attr();
     clrtoeol();

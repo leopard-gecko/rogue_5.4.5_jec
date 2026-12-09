@@ -145,7 +145,6 @@ extern int numscores;
 extern const char *Numname;
 extern int allscore;
 
-extern int	idscr_md;
 extern int	color_mode;
 extern int	color_mode_applied;
 extern int	show_cursor;

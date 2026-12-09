@@ -66,7 +66,7 @@ endif
 RESOLVED_SAVEFILE := $(call expand_win_home,$(SAVEFILE))
 RESOLVED_SCOREFILE := $(call expand_win_home,$(SCOREFILE))
 
-CFILES := jec/color.c jec/unicode_text.c vers.c extern.c armor.c chase.c command.c daemon.c daemons.c fight.c init.c io.c list.c jec/language.c mach_dep.c main.c mdport.c windows/rogue_windows.c windows/rogue_windows_console.c misc.c monsters.c move.c new_level.c options.c pack.c passages.c potions.c rings.c rip.c rooms.c save.c scrolls.c state.c sticks.c things.c weapons.c wizard.c xcrypt.c
+CFILES := jec/color.c jec/terminal_palette.c jec/render.c jec/palette.c jec/draw.c jec/unicode_text.c vers.c extern.c armor.c chase.c command.c daemon.c daemons.c fight.c init.c io.c list.c jec/language.c mach_dep.c main.c mdport.c windows/rogue_windows.c windows/rogue_windows_console.c misc.c monsters.c move.c new_level.c options.c pack.c passages.c potions.c rings.c rip.c rooms.c save.c scrolls.c state.c sticks.c things.c weapons.c wizard.c xcrypt.c
 OBJS := $(CFILES:.c=.win.o)
 CFLAGS ?= -O2 -g -Wall -Wextra
 DEFAULT_OPTION_CPPFLAGS ?= -DMODERN_ROGUE_OPTIONS
@@ -119,7 +119,7 @@ endif
 $(ICON_OBJ): windows/rogue-icon.rc windows/rogue.ico
 	$(WINDRES) -I windows -i windows/rogue-icon.rc -O coff -o $@
 
-%.win.o: %.c config.h rogue.h extern.h jec/color.h jec/language.h windows/rogue_windows.h windows/rogue_windows_console.h jec/unicode_text.h
+%.win.o: %.c config.h rogue.h extern.h jec/color.h jec/terminal_palette.h jec/language.h windows/rogue_windows.h windows/rogue_windows_console.h jec/unicode_text.h jec/render.h jec/palette.h jec/draw.h
 	$(CC) $(CPPFLAGS) $(CFLAGS) -c $< -o $@
 
 # These files include score.h; updating it must rebuild their objects.

@@ -50,7 +50,7 @@ The names `color`, `passgo`, and others in the table below are game options. `on
 |---|---|---|
 | Startup language | OS language | English |
 | `color` (color display) | on | off |
-| `passgo` (automatically turn corners in passages) | on | off |
+| `passgo` (automatically turn corners in passages) | off | off |
 | `cursor` (cursor display) | off | on |
 
 The language and other changeable options can also be adjusted in the in-game options screen. For details, see the dungeon guide linked above.
@@ -131,4 +131,4 @@ Use `make dist.src` to create a source archive (normally `rogue-5.4.5jec-src.tar
 
 ## 7. Copyright and licenses
 
-See `LICENSE.TXT` for the original Rogue and pre-existing code licenses, JEC additions (including localization, features, and the Windows icon), and acknowledgment of Y.Oz Vox's Rogue 5.4.5p work.
+See `LICENSE.TXT` for the original Rogue and pre-existing code licenses, and JEC additions (including localization, features, and the Windows icon).

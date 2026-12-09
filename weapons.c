@@ -19,6 +19,7 @@
 #include <unistd.h>
 #endif
 #include "rogue.h"
+#include "jec/draw.h"
 
 #define NO_WEAPON -1
 
@@ -82,7 +83,7 @@ void
 do_motion(THING *obj, int ydelta, int xdelta)
 {
     int ch;
-    chtype oldch = 0;
+    struct jec_draw_overlay prior;
     int have_oldch = FALSE;
 
     /*
@@ -96,7 +97,7 @@ do_motion(THING *obj, int ydelta, int xdelta)
 	 */
 	if (have_oldch)
 	{
-	    mvaddch(obj->o_pos.y, obj->o_pos.x, oldch);
+	    (void)jec_draw_overlay_restore(&prior);
 	    jrogue_set_normal_attr();
 	    have_oldch = FALSE;
 	}
@@ -113,13 +114,10 @@ do_motion(THING *obj, int ydelta, int xdelta)
 	     */
 	    if (cansee(unc(obj->o_pos)) && !terse)
 	    {
-		oldch = mvinch(obj->o_pos.y, obj->o_pos.x);
+		(void)jec_draw_overlay_begin(&prior, obj->o_pos.y, obj->o_pos.x);
 		have_oldch = TRUE;
-		if (obj->o_type == '*' && (obj->o_flags & ISMISL))
-		    mvaddch_projectile(obj->o_pos.y, obj->o_pos.x, obj->o_type,
-			JROGUE_PAIR_PROJECTILE_CYAN);
-		else
-		    jrogue_mvaddch(obj->o_pos.y, obj->o_pos.x, obj->o_type);
+		(void)jec_draw_effect_at(obj->o_pos.y, obj->o_pos.x,
+			obj->o_type, JEC_EFFECT_PROJECTILE);
 		msleep(24);
 		jrogue_restore_cursor();
 		jrogue_refresh_window(stdscr);
@@ -151,7 +149,7 @@ fall(THING *obj, int pr)
 	    if (pp->p_monst != NULL)
 		pp->p_monst->t_oldch = obj->o_type;
 	    else
-		jrogue_mvaddch(fpos.y, fpos.x, obj->o_type);
+		jec_draw_visible_at(fpos.y, fpos.x, obj->o_type);
 	}
 	attach(lvl_obj, obj);
 	return;

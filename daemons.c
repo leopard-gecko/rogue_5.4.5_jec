@@ -12,6 +12,7 @@
 
 #include <curses.h>
 #include "rogue.h"
+#include "jec/draw.h"
 
 /* Recovery has no further benefit once this threshold is reached. */
 #define JROGUE_QUIET_SATURATION 21
@@ -107,7 +108,7 @@ unsee(void)
 
     for (th = mlist; th != NULL; th = next(th))
 	if (on(*th, ISINVIS) && see_monst(th))
-	    jrogue_mvaddch(th->t_pos.y, th->t_pos.x, th->t_oldch);
+	    jec_draw_visible_at(th->t_pos.y, th->t_pos.x, th->t_oldch);
     player.t_flags &= ~CANSEE;
 }
 
@@ -219,7 +220,7 @@ come_down(void)
      */
     for (tp = lvl_obj; tp != NULL; tp = next(tp))
 	if (cansee(tp->o_pos.y, tp->o_pos.x))
-	    jrogue_mvaddch(tp->o_pos.y, tp->o_pos.x, tp->o_type);
+	    jec_draw_visible_at(tp->o_pos.y, tp->o_pos.x, tp->o_type);
 
     /*
      * undo the monsters
@@ -230,14 +231,12 @@ come_down(void)
 	move(tp->t_pos.y, tp->t_pos.x);
 	if (cansee(tp->t_pos.y, tp->t_pos.x))
 	    if (!on(*tp, ISINVIS) || on(player, CANSEE))
-		jrogue_addch(tp->t_disguise);
+		jec_draw_visible_here(tp->t_disguise);
 	    else
-		jrogue_addch(chat(tp->t_pos.y, tp->t_pos.x));
+		jec_draw_visible_here(chat(tp->t_pos.y, tp->t_pos.x));
 	else if (seemonst)
 	{
-	    jrogue_standout();
-	    jrogue_addch(tp->t_type);
-	    jrogue_standend();
+	    jec_draw_detected_here(tp->t_type);
 	}
     }
     msg(JSTR("すべてがとてもつまらなく見える。", "Everything looks SO boring now."));
@@ -260,13 +259,13 @@ visuals(void)
      */
     for (tp = lvl_obj; tp != NULL; tp = next(tp))
 	if (cansee(tp->o_pos.y, tp->o_pos.x))
-	    jrogue_mvaddch(tp->o_pos.y, tp->o_pos.x, rnd_thing());
+	    jec_draw_illusion_at(tp->o_pos.y, tp->o_pos.x, rnd_thing());
 
     /*
      * change the stairs
      */
     if (!seenstairs && cansee(stairs.y, stairs.x))
-	jrogue_mvaddch(stairs.y, stairs.x, rnd_thing());
+	jec_draw_illusion_at(stairs.y, stairs.x, rnd_thing());
 
     /*
      * change the monsters
@@ -278,15 +277,13 @@ visuals(void)
 	if (see_monst(tp))
 	{
 	    if (tp->t_type == 'X' && tp->t_disguise != 'X')
-		jrogue_addch(rnd_thing());
+		jec_draw_illusion_here(rnd_thing());
 	    else
-		jrogue_addch(rnd(26) + 'A');
+		jec_draw_illusion_here(rnd(26) + 'A');
 	}
 	else if (seemonst)
 	{
-	    jrogue_standout();
-	    jrogue_addch(rnd(26) + 'A');
-	    jrogue_standend();
+	    jec_draw_detected_illusion_here(rnd(26) + 'A');
 	}
     }
 }

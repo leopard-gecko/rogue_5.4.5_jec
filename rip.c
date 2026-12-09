@@ -627,7 +627,7 @@ death(int monst)
 	move(8, 0);
 	dp = rip;
 	if (color_mode == TRUE)
-	    attrset(COLOR_PAIR(43) | A_NORMAL);
+	    jrogue_set_special_attr(JEC_SPECIAL_TOMBSTONE);
 	while (*dp)
 	    addstr(*dp++);	
         if (color_mode == TRUE)
@@ -653,13 +653,13 @@ death(int monst)
 
         if (color_mode == TRUE)
         {
-            attrset(COLOR_PAIR(3) | A_NORMAL);
+            jrogue_set_special_attr(JEC_SPECIAL_GRAVE_STAR);
             mvaddstr(19, 17, "*");
             mvaddstr(19, 24, "*");
             mvaddstr(19, 27, "*");
             mvaddstr(19, 30, "*");
             mvaddstr(19, 39, "*");
-            attrset(COLOR_PAIR(2) | A_NORMAL);
+            jrogue_set_special_attr(JEC_SPECIAL_GRAVE_GROUND);
             mvaddstr(20, 9, "________)/\\\\_//(\\/(/\\)/\\//\\/");
             mvaddstr(20, 38, "_)_______");
             jrogue_set_normal_attr();
@@ -729,7 +729,7 @@ total_winner(void)
     clear();
     jrogue_standout();
     if (color_mode == TRUE)
-	    attrset(COLOR_PAIR(JROGUE_PAIR_WIN_GREEN) | A_NORMAL);
+	    jrogue_set_special_attr(JEC_SPECIAL_VICTORY);
     addstr("                                                               \n");
     addstr("  @   @               @   @           @          @@@  @     @  \n");
     addstr("  @   @               @@ @@           @           @   @     @  \n");
@@ -740,11 +740,11 @@ total_winner(void)
     addstr("   @@@   @@@   @@ @   @   @  @@@@  @@@@  @@@     @@@   @@   @  \n");
     addstr("                                                               \n");
     if (color_mode == TRUE)
-	    attrset(COLOR_PAIR(JROGUE_PAIR_WIN_YELLOW) | A_NORMAL);
+	    jrogue_set_special_attr(JEC_SPECIAL_VICTORY_ACCENT);
     addstr(JSTR("     おめでとう！  君はようやく太陽の光のもとにたどりついた。  \n", "     Congratulations, you have made it to the light of day!    \n"));
     jrogue_standend();
     if (color_mode == TRUE)
-	    attrset(COLOR_PAIR(JROGUE_PAIR_WIN_YELLOW) | A_NORMAL);
+	    jrogue_set_special_attr(JEC_SPECIAL_VICTORY_ACCENT);
     addstr(JSTR("\n     そして、運命の洞窟から生きて戻った精鋭の一人となった。    \n", "\nYou have joined the elite ranks of those who have escaped the\n"));
     addstr(JSTR("     君は故郷へ帰り、すべての戦利品を売って大金を手に入れ、    \n", "Dungeons of Doom alive.  You journey home and sell all your loot at\n"));
     addstr(JSTR("     戦士ギルドに迎え入れられたということである・・・。        \n", "a great profit and are admitted to the Fighters' Guild.\n"));

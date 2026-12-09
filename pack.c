@@ -15,6 +15,7 @@
 #include <curses.h>
 #include <ctype.h>
 #include "rogue.h"
+#include "jec/draw.h"
 
 /*
  * update_mdest:
@@ -61,7 +62,7 @@ add_pack(THING *obj, int silent)
 	if (obj->o_flags & ISFOUND)
 	{
 	    detach(lvl_obj, obj);
-	    jrogue_mvaddch(hero.y, hero.x, floor_ch());
+	    jec_draw_visible_at(hero.y, hero.x, floor_ch());
 	    chat(hero.y, hero.x) = (proom->r_flags & ISGONE) ? PASSAGE : FLOOR;
             update_mdest(obj);
             discarded = 1;
@@ -231,7 +232,7 @@ if (jrogue_lang_is_japanese)
     if (from_floor)
     {
 	detach(lvl_obj, obj);
-	jrogue_mvaddch(hero.y, hero.x, floor_ch());
+	jec_draw_visible_at(hero.y, hero.x, floor_ch());
 	chat(hero.y, hero.x) = (proom->r_flags & ISGONE) ? PASSAGE : FLOOR;
     }
 
@@ -530,7 +531,7 @@ void
 money(int value)
 {
     purse = jrogue_sat_money_add(purse, value);
-    jrogue_mvaddch(hero.y, hero.x, floor_ch());
+    jec_draw_visible_at(hero.y, hero.x, floor_ch());
     chat(hero.y, hero.x) = (proom->r_flags & ISGONE) ? PASSAGE : FLOOR;
     if (value > 0)
     {

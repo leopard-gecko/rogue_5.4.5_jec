@@ -43,7 +43,7 @@ A regular `make` uses convenient default options, while `make original` builds t
 |---|---|---|
 | Startup language | Windows UI language | English |
 | `color` (color display) | on | off |
-| `passgo` (automatically turn corners in passages) | on | off |
+| `passgo` (automatically turn corners in passages) | off | off |
 | `cursor` (cursor display) | off | on |
 
 The language and other changeable options can also be adjusted in the in-game options screen. For details, see the dungeon guide linked above. Clean and rebuild when switching build modes.
@@ -198,4 +198,4 @@ For the dungeon guides and other platform READMEs, see the [repository README](h
 
 ## 7. Copyright and licenses
 
-See `LICENSE.TXT` for the original Rogue and pre-existing code licenses, JEC additions (including localization, features, and the Windows icon), and acknowledgment of Y.Oz Vox's Rogue 5.4.5p work.
+See `LICENSE.TXT` for the original Rogue and pre-existing code licenses, and JEC additions (including localization, features, and the Windows icon).

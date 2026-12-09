@@ -152,26 +152,11 @@ read_scroll(void)
 	{
 	    int id_type[S_ID_R_OR_S + 1] =
 		{ 0, 0, 0, 0, 0, POTION, SCROLL, WEAPON, ARMOR, R_OR_S };
-	    /*
-	     * Identify, let him figure something out. An older saved game may
-	     * use the former one-identify-scroll rule; in that case its sole
-	     * identify scroll is stored at S_ID_POTION, and selecting any
-	     * inventory item is allowed. New games always use five types.
-	     */
-	    if (idscr_md == TRUE)
-	    {
-		scr_info[S_ID_POTION].oi_know = TRUE;
-		msg(JSTR("これは%s巻き物だった。", "this scroll is an %s scroll"),
-		    scr_info[S_ID_POTION].oi_name);
-		whatis(FALSE, 0);
-	    }
-	    else
-	    {
-		scr_info[obj->o_which].oi_know = TRUE;
-		msg(JSTR("これは%s巻き物だった。", "this scroll is an %s scroll"),
-		    scr_info[obj->o_which].oi_name);
-		whatis(TRUE, id_type[obj->o_which]);
-	    }
+	    /* The original game has five identification scroll types. */
+	    scr_info[obj->o_which].oi_know = TRUE;
+	    msg(JSTR("これは%s巻き物だった。", "this scroll is an %s scroll"),
+		scr_info[obj->o_which].oi_name);
+	    whatis(TRUE, id_type[obj->o_which]);
 	}
 	when S_MAP:
 	    /*

@@ -15,6 +15,7 @@
 #include <limits.h>
 #include <string.h>
 #include "rogue.h"
+#include "jec/draw.h"
 
 #define TREAS_ROOM 20	/* one chance in TREAS_ROOM for a treasure room */
 #define MAXTREAS 10	/* maximum number of treasures in a treasure room */
@@ -41,6 +42,7 @@ new_level(void)
 	pp->p_monst = NULL;
     }
     clear();
+    jec_draw_reset();
     /*
      * Free up the monsters on the last level
      */
@@ -87,14 +89,12 @@ new_level(void)
      * Place the staircase down.
      */
     /*
-     * Hidden traps still look like ordinary floor.  find_floor() checks
-     * the character, not F_REAL, so avoid covering a trap with stairs.
-     * This also avoids placing stairs on a concealed passage.
+     * Follow Rogue 5.4.5's original placement rule: accept the first
+     * floor selected by find_floor(), even if a hidden trap was placed
+     * there earlier.  Filtering on F_REAL changes the dungeon RNG
+     * sequence and can alter subsequent placements.
      */
-    do
-    {
-        find_floor(NULL, &stairs, FALSE, FALSE);
-    } while (!(flat(stairs.y, stairs.x) & F_REAL));
+    find_floor(NULL, &stairs, FALSE, FALSE);
     chat(stairs.y, stairs.x) = STAIRS;
     seenstairs = FALSE;
 
@@ -103,7 +103,7 @@ new_level(void)
 
     find_floor(NULL, &hero, FALSE, TRUE);
     enter_room(&hero);
-    jrogue_mvaddch(hero.y, hero.x, PLAYER);
+    jec_draw_player_at(hero.y, hero.x, PLAYER);
     if (on(player, SEEMONST))
 	turn_see(FALSE);
     if (on(player, ISHALU))

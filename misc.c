@@ -17,6 +17,7 @@
 #include <ctype.h>
 #include <limits.h>
 #include "rogue.h"
+#include "jec/draw.h"
 #include "jec/unicode_text.h"
 
 
@@ -116,7 +117,7 @@ blind_room_display(const struct room *rp)
     for (y = rp->r_pos.y + 1; y < rp->r_pos.y + rp->r_max.y - 1; y++)
 	for (x = rp->r_pos.x + 1; x < rp->r_pos.x + rp->r_max.x - 1; x++)
 	    if (y != hero.y || x != hero.x)
-		jrogue_mvaddch(y, x, ' ');
+		jec_draw_terrain_at(y, x, ' ', JEC_TERRAIN_EMPTY);
 }
 
 /*
@@ -225,7 +226,7 @@ look(int wakeup)
 		ch = ' ';
 
 	    if (tp != NULL || ch != CCHAR( inch() ))
-		jrogue_addch(ch);
+		jec_draw_visible_here(ch);
 
 	    if (door_stop && !firstmove && running)
 	    {
@@ -280,7 +281,7 @@ look(int wakeup)
     if (door_stop && !firstmove && passcount > 1)
 	running = FALSE;
     if (!running || !jump)
-	jrogue_mvaddch(hero.y, hero.x, PLAYER);
+	jec_draw_player_at(hero.y, hero.x, PLAYER);
 # ifdef DEBUG
     done = FALSE;
 # endif /* DEBUG */
@@ -337,7 +338,7 @@ erase_lamp(const coord *pos, const struct room *rp)
 		continue;
 	    move(y, x);
 	    if (CCHAR( inch() ) == FLOOR)
-		jrogue_addch(' ');
+		jec_draw_visible_here(' ');
 	}
 }
 

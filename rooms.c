@@ -13,6 +13,7 @@
 #include <ctype.h>
 #include <curses.h>
 #include "rogue.h"
+#include "jec/draw.h"
 
 typedef struct spot {		/* position matrix for maze positions */
 	int	nexits;
@@ -390,7 +391,7 @@ enter_room(const coord *cp)
 		ch = chat(y, x);
 		if (tp == NULL)
 		    if (CCHAR(inch()) != ch)
-			jrogue_addch(ch);
+			jec_draw_visible_here(ch);
 		    else
 			move(y, x + 1);
 		else
@@ -399,14 +400,12 @@ enter_room(const coord *cp)
 		    if (!see_monst(tp))
 			if (on(player, SEEMONST))
 			{
-			    jrogue_standout();
-			    jrogue_addch(tp->t_disguise);
-			    jrogue_standend();
+			    jec_draw_detected_here(tp->t_disguise);
 			}
 			else
-			    jrogue_addch(ch);
+			    jec_draw_visible_here(ch);
 		    else
-			jrogue_addch(tp->t_disguise);
+			jec_draw_visible_here(tp->t_disguise);
 		}
 	    }
 	}
@@ -447,7 +446,7 @@ leave_room(const coord *cp)
 	    {
 		case FLOOR:
 		    if (floor == ' ' && ch != ' ')
-			jrogue_addch(' ');
+			jec_draw_terrain_here(' ', JEC_TERRAIN_EMPTY);
 		    break;
 		default:
 		    /*
@@ -458,13 +457,11 @@ leave_room(const coord *cp)
 		    {
 			if (on(player, SEEMONST))
 			{
-			    jrogue_standout();
-			    jrogue_addch(ch);
-			    jrogue_standend();
+			    jec_draw_detected_here(ch);
 			    break;
 			}
                         pp = INDEX(y,x);
-			jrogue_addch(pp->p_ch == DOOR ? DOOR : floor);
+			jec_draw_visible_here(pp->p_ch == DOOR ? DOOR : floor);
 		    }
 	    }
 	}

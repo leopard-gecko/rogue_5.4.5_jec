@@ -14,8 +14,8 @@ decision can change your fate, it remains compelling even today.
 This package contains Rogue 5.4.5jec for Windows 10 / 11 (64-bit).
 It preserves the gameplay of Rogue 5.4 while adding Japanese/English
 language switching, Japanese and emoji input, color display, animation
-delays, and compatibility with modern operating systems. The color display
-feature incorporates work from Rogue 5.4.5p, released by Y.Oz Vox.
+delays, and compatibility with modern operating systems. Color rendering
+uses the independent JEC implementation.
 
 [Included Files]
 
@@ -37,7 +37,7 @@ to the original Rogue 5.4. You can change the language in either edition.
   ----------------------------------------------------------------------
   Startup language                System locale       English
   Color                           On                  Off
-  Follow corridor bends           On                  Off
+  Follow corridor bends           Off                 Off
   Cursor                          Off                 On
 
 You can change color, movement, and cursor options in the game.
@@ -161,6 +161,5 @@ the included "Guide to the Dungeons of Doom" (rogue_ja.html or
 rogue_en.html) in a web browser. No Internet connection is required.
 
 See LICENSE.TXT for copyright and license information on the original
-Rogue and pre-existing code, JEC additions (including localization,
-features, and the Windows icon), and acknowledgment of Y.Oz Vox's
-work on Rogue 5.4.5p.
+Rogue and pre-existing code, and JEC additions (including localization,
+features, and the Windows icon).

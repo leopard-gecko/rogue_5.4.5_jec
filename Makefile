@@ -159,8 +159,9 @@ JAMAN6DIRS ?= $(mandir)/ja/man6 $(mandir)/ja_JP.UTF-8/man6 $(mandir)/ja.UTF-8/ma
 # It should not be necessary to change anything below this comment
 ############################################################################### 
 
-HDRS     = rogue.h extern.h score.h jec/color.h jec/language.h jec/unicode_text.h
-OBJS1    = jec/color.$(O) jec/unicode_text.$(O) vers.$(O) extern.$(O) armor.$(O) chase.$(O) command.$(O) \
+HDRS     = rogue.h extern.h score.h jec/color.h jec/terminal_palette.h jec/language.h jec/unicode_text.h \
+           jec/render.h jec/palette.h jec/draw.h
+OBJS1    = jec/color.$(O) jec/terminal_palette.$(O) jec/render.$(O) jec/palette.$(O) jec/draw.$(O) jec/unicode_text.$(O) vers.$(O) extern.$(O) armor.$(O) chase.$(O) command.$(O) \
            daemon.$(O) daemons.$(O) fight.$(O) init.$(O) io.$(O) list.$(O) jec/language.$(O) \
            mach_dep.$(O) main.$(O) mdport.$(O) misc.$(O) monsters.$(O) \
            move.$(O) new_level.$(O)
@@ -168,7 +169,7 @@ OBJS2    = options.$(O) pack.$(O) passages.$(O) potions.$(O) rings.$(O) \
            rip.$(O) rooms.$(O) save.$(O) scrolls.$(O) state.$(O) sticks.$(O) \
            things.$(O) weapons.$(O) wizard.$(O) xcrypt.$(O)
 OBJS     = $(OBJS1) $(OBJS2)
-CFILES   = jec/color.c jec/unicode_text.c vers.c extern.c armor.c chase.c command.c daemon.c \
+CFILES   = jec/color.c jec/terminal_palette.c jec/render.c jec/palette.c jec/draw.c jec/unicode_text.c vers.c extern.c armor.c chase.c command.c daemon.c \
            daemons.c fight.c init.c io.c list.c jec/language.c mach_dep.c \
            main.c  mdport.c misc.c monsters.c move.c new_level.c \
            options.c pack.c passages.c potions.c rings.c rip.c \

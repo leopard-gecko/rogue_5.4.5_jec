@@ -14,6 +14,7 @@
 #include <ctype.h>
 #include <string.h>
 #include "rogue.h"
+#include "jec/draw.h"
 
 /*
  * Remember the direction at each square during one continuous run.
@@ -231,7 +232,7 @@ hit_bound:
 		if (ch != STAIRS)
 		    take = ch;
 move_stuff:
-		jrogue_mvaddch(hero.y, hero.x, floor_at());
+		jec_draw_visible_at(hero.y, hero.x, floor_at());
 		if ((fl & F_PASS) && chat(oldpos.y, oldpos.x) == DOOR)
 		    leave_room(&nh);
 		hero = nh;
@@ -375,7 +376,7 @@ be_trapped(const coord *tc)
 	     * down for us, so we have to do it ourself
 	     */
 	    teleport();
-	    jrogue_mvaddch(tc->y, tc->x, TRAP);
+	    jec_draw_terrain_at(tc->y, tc->x, TRAP, JEC_TERRAIN_TRAP);
 	when T_DART:
 	    if (!swing(pstats.s_lvl+1, pstats.s_arm, 1))
 		msg(JSTR("小さな投げ矢が耳をかすめ、どこかに消えてしまった。", "a small dart whizzes by your ear and vanishes"));

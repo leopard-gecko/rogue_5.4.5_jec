@@ -15,6 +15,7 @@
 #include <stdio.h>
 #include <ctype.h>
 #include "rogue.h"
+#include "jec/draw.h"
 
 typedef struct PACT
 {
@@ -313,21 +314,27 @@ turn_see(int turn_off)
 	if (turn_off)
 	{
 	    if (!can_see)
-		jrogue_addch(mp->t_oldch);
+		jec_draw_visible_here(mp->t_oldch);
 	}
 	else
 	{
-	    if (!can_see)
-		jrogue_standout();
 	    if (!on(player, ISHALU))
-		jrogue_addch(mp->t_type);
-	    else
-		jrogue_addch(rnd(26) + 'A');
-	    if (!can_see)
 	    {
-		jrogue_standend();
-		add_new++;
+		if (!can_see)
+		    jec_draw_detected_here(mp->t_type);
+		else
+		    jec_draw_visible_here(mp->t_type);
 	    }
+	    else
+	    {
+		int hallucinated = rnd(26) + 'A';
+		if (!can_see)
+		    jec_draw_detected_illusion_here(hallucinated);
+		else
+		    jec_draw_illusion_here(hallucinated);
+	    }
+	    if (!can_see)
+		add_new++;
 	}
     }
     if (turn_off)
