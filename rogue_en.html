@@ -471,8 +471,9 @@ Q    Quit.  Leave the game.
 S    Save  the  current  game  in  a  file.  It will ask you
      whether you wish to use the default save file.  Caveat:
      Rogue  won&#x27;t  let  you start up a copy of a saved game,
-     and it removes the save file as soon as you start up  a
-     restored game.  This is to prevent people from saving a
+     and it removes the save file only after a successful
+     restore.  A failed restore leaves the file intact.
+     This is to prevent people from saving a
 
 
 
@@ -487,8 +488,10 @@ USD:33-8                     A Guide to the Dungeons of Doom
 
 
      game just before a dangerous position and then restart-
-     ing  it if they die.  To restore a saved game, give the
-     file name as an argument to rogue.  As in
+     ing it if they die.  Saves from the retired single-
+     identify-scroll mode cannot be restored; their files
+     are retained.  To restore a saved game, give the file
+     name as an argument to rogue.  As in
                % rogue save_file / % jrogue save_file
 
      To restart from the default save file (see below), run
@@ -767,7 +770,7 @@ seefloor [seefloor]
      generated,  this  option  defaults to noseefloor if you
      are using a slow terminal.
 
-passgo [passgo]
+passgo [nopassgo]
      Follow turnings in passageways. If you run in a passage
      and you run into stone or a wall, rogue will see if it
      can turn to the right or left. If it can only turn one
@@ -779,7 +782,7 @@ tombstone [tombstone]
      This  is  nice  but slow, so you can turn it off if you
      like.
 
-inven [overwrite]
+inven [clear/overwrite]
      Inventory type.  This can have  one  of  three  values:
      overwrite,  slow,  or  clear.   With  overwrite the top
      lines of the map are overwritten  with  the  list  when
@@ -790,8 +793,9 @@ inven [overwrite]
      item  at  a  time  on  the  top of the screen, and with
      clear, the screen is cleared, the  list  is  displayed,
      and  then  the  dungeon  level is re-displayed.  Due to
-     speed considerations, clear is the default  for  termi-
-     nals without clear-to-end-of-line capabilities.
+     speed considerations, clear is the default on terminals
+     with clear-to-end-of-line capability; overwrite is used
+     otherwise.  The default is chosen automatically.
 
 name [account name]
      This  is the name of your character.  It is used if you
