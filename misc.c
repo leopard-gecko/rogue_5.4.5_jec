@@ -90,21 +90,6 @@ jrogue_sat_money_sub(int current, int loss)
     return current <= loss ? 0 : current - loss;
 }
 
-/* JEC: render player names without modifying their saved value. */
-void
-jrogue_player_name_display(char *dest, size_t dest_size,
-                           const char *name, int display_cells)
-{
-    if (dest == NULL || dest_size == 0)
-        return;
-    dest[0] = '\0';
-    if (display_cells > JROGUE_PLAYER_NAME_MAX_CELLS)
-        display_cells = JROGUE_PLAYER_NAME_MAX_CELLS;
-    if (display_cells <= 0 || name == NULL)
-        return;
-    jrogue_text_append_labeled(dest, dest_size, display_cells, "", name, "");
-}
-
 static void
 blind_room_display(const struct room *rp)
 {

@@ -35,7 +35,7 @@
 #define MAXPASS		13	/* upper limit on number of passages */
 #define	NUMLINES	24
 #define	NUMCOLS		80
-/* JEC: terminal display-cell limits for new names and item text. */
+/* JEC: input limits for newly assigned names; saved names display in full. */
 #define JROGUE_FRUIT_MAX_CELLS 50
 #define JROGUE_PLAYER_NAME_MAX_CELLS 32
 #define STATLINE		(NUMLINES - 1)
@@ -681,7 +681,6 @@ void	init_probs(void);
 void	init_stones(void);
 void	init_weapon(THING *weap, int which);
 char	*inv_name(const THING *obj, int drop);
-char	*inv_name_limited(const THING *obj, int drop, int max_cells);
 int	inventory(const THING *list, int type);
 void	invis_on(void);
 int	is_current(const THING *obj);
@@ -804,8 +803,6 @@ int jrogue_sat_money_sub(int current, int loss);
 
 /* JEC: gameplay display helpers shared by the original game modules. */
 const char *jrogue_fruit_display(void);
-void jrogue_player_name_display(char *dest, size_t dest_size,
-                                const char *name, int display_cells);
 size_t	jrogue_strlcpy(char *dst, const char *src, size_t dstsize);
 size_t	jrogue_strlcat(char *dst, const char *src, size_t dstsize);
 void	swander(void);

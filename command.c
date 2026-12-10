@@ -846,14 +846,8 @@ norm:
     {
 	if (!jrogue_lang_is_japanese && !terse)
 	    addmsg("Was ");
-        char preview[MAXSTR] = "";
-        /* The old saved name may be longer than one message line. */
-        jrogue_text_append_labeled(preview, sizeof preview,
-                                   NUMCOLS - 1 -
-                                   jrogue_text_width(JSTR("\"\"という呼び名が付いている",
-                                                                 "Was called \"\"")),
-                                   "", elsewise, "");
-        msg(JSTR("\"%s\"という呼び名が付いている", "called \"%s\""), preview);
+        /* No display-only shortening; msg() pages long saved labels. */
+        msg(JSTR("\"%s\"という呼び名が付いている", "called \"%s\""), elsewise);
     }
     if (terse)
 	msg(JSTR("呼び名は？", "call it: "));

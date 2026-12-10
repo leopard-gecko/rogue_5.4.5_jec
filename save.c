@@ -31,39 +31,16 @@
 typedef struct stat STAT;
 static STAT sbuf;
 
-/* Keep the save confirmation on one line.  Prefer the basename when
- * the full path is too long, then shorten the displayed name at complete
- * Unicode grapheme boundaries and append "..." if necessary.  The actual
- * save path is never changed. */
+/* Show the full save path, using Unicode-safe message paging when long.
+ * Sanitize control/invalid UTF-8 only for display; never change file_name. */
+static void sanitize_restored_basename(const char *, char *, size_t);
+
 static void
 confirm_save_name(const char *path)
 {
-    const char *display = path;
-    const char *slash = strrchr(path, '/');
-    const char *backslash = strrchr(path, '\\');
-    const char *before = JSTR("ファイル名（", "save file (");
-    const char *after = JSTR("）でセーブしますか？", ")?");
-    char prompt[MAXSTR];
-    int line_cells = (_COLS < NUMCOLS ? _COLS : NUMCOLS) - 1;
-    int name_cells = line_cells - mbstrlen(before) - mbstrlen(after);
-
-    if (name_cells < 0)
-    {
-        msg(JSTR("このファイルにセーブしますか？", "Save to the current file?"));
-        return;
-    }
-    if (mbstrlen(path) > name_cells)
-    {
-        if (slash != NULL && (backslash == NULL || slash > backslash))
-            display = slash + 1;
-        else if (backslash != NULL)
-            display = backslash + 1;
-    }
-
-    prompt[0] = '\0';
-    jrogue_text_append_labeled(prompt, sizeof prompt, line_cells,
-                               before, display, after);
-    msg("%s", prompt);
+    char visible[MAXSTR];
+    sanitize_restored_basename(path, visible, sizeof visible);
+    msg(JSTR("ファイル名（%s）でセーブしますか？", "save file (%s)? "), visible);
 }
 
 /* Sanitize the filename *only for the terminal*.  Keep the original
@@ -120,50 +97,14 @@ sanitize_restored_basename(const char *base, char *out, size_t capacity)
     out[used] = '\0';
 }
 
-/* Restore the original 5.4 filename notice without displaying a long path.
- * Shortening is display-only.  The common text formatter clips at complete
- * grapheme boundaries (including ZWJ emoji, flags and combining marks),
- * reserving space for an ellipsis and respecting both cells and bytes. */
+/* Reproduce the original full-path restore notice, without any name
+ * clipping.  The safe msg() pagination handles paths longer than one row. */
 static void
 show_restored_filename(const char *path)
 {
-    const char *base = path;
-    const char *slash = strrchr(path, '/');
-    const char *backslash = strrchr(path, '\\');
-    const char *label = JSTR("ファイル名：", "File name: ");
-    char sanitized[MAXSTR];
-    char message[MAXSTR];
-    int line_cells = (_COLS < NUMCOLS ? _COLS : NUMCOLS) - 1;
-
-    if (slash != NULL && (backslash == NULL || slash > backslash))
-        base = slash + 1;
-    else if (backslash != NULL)
-        base = backslash + 1;
-    if (line_cells <= mbstrlen(label))
-        return;
-
-    sanitize_restored_basename(base, sanitized, sizeof sanitized);
-    jrogue_strlcpy(message, label, sizeof message);
-    jrogue_text_append_labeled(message, sizeof message, line_cells,
-                               "", sanitized, "");
-
-    /* The restored curses window can contain cells from an old prompt.
-     * Clear the entire first row rather than passing this notice through
-     * msg()/endmsg() and its pending --More-- state. */
-    jrogue_set_normal_attr();
-    move(0, 0);
-    clrtoeol();
-#ifdef _WIN32
-    jrogue_waddstr_utf8(stdscr, message);
-#else
-    addstr(message);
-#endif
-    clrtoeol();
-    mpos = mbstrlen(message);
-    if (save_msg)
-        jrogue_strlcpy(huh, message, MAXSTR);
-    jrogue_restore_cursor();
-    refresh();
+    char visible[MAXSTR];
+    sanitize_restored_basename(path, visible, sizeof visible);
+    msg( JSTR("ファイル名：%s", "file name: %s"), visible);
 }
 
 /* The original affirmative echo was followed immediately by saving.

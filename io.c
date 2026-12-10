@@ -202,7 +202,7 @@ remember_message(const char *full)
 static int
 message_more(int at, int redraw_map)
 {
-    const char *prompt = JSTR(" --続く--", " --More--");
+    const char *prompt = JSTR(" --続く--", "--More--");
     int ch;
     int limit = NUMCOLS - 1 - jrogue_text_width(prompt);
 
@@ -306,7 +306,7 @@ endmsg(void)
 
     /* Preserve an exact live Ctrl-P replay, independently of pages. */
     remember_message(full);
-    marker_cells = jrogue_text_width(JSTR(" --続く--", " --More--"));
+    marker_cells = jrogue_text_width(JSTR(" --続く--", "--More--"));
     more_cells = MESSAGE_LINE_CELLS - marker_cells;
     if (more_cells < 1)
         more_cells = 1;
@@ -467,7 +467,7 @@ wreadchar(WINDOW *win)
  *	we keep Japanese labels (not "HP") and preserve "体力" and "経験"
  *	as long as possible.  No game state, timing, or random numbers change.
  *
- *	The top-row '@' message reserves room for " --More--" / " --続く--";
+ *	The top-row '@' message reserves room for "--More--" / " --続く--";
  *	the bottom status row can use almost the full 80-column map width.
  */
 #define STATUS_MSG_CELLS 70

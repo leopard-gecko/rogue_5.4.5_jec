@@ -82,10 +82,7 @@ init_check(void)
 #if defined(MAXLOAD) || defined(MAXUSERS)
     if (too_much())
     {
-        char display_name[MAXSTR];
-        jrogue_player_name_display(display_name, sizeof display_name, whoami,
-                                   JROGUE_PLAYER_NAME_MAX_CELLS);
-	printf("Sorry, %s, but the system is too loaded now.\n", display_name);
+	printf("Sorry, %s, but the system is too loaded now.\n", whoami);
 	printf("Try again later.  Meanwhile, why not enjoy a%s %s?\n",
 	    vowelstr(fruit), jrogue_fruit_display());
 	if (author())

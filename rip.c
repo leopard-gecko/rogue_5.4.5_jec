@@ -78,12 +78,11 @@ score_print_list(SCORE *top_ten, SCORE *endp, SCORE *highlight,
 {
     SCORE *scp, *sc2;
     int row_deleted;
-    char buf[2 * MAXSTR];
-    char score_name[MAXSTR];
     char score_prefix[64];
     char score_suffix[MAXSTR];
     const char *killer;
 #ifdef MASTER
+    char buf[2 * MAXSTR];
     int i;
 #endif
 
@@ -124,14 +123,11 @@ score_print_list(SCORE *top_ten, SCORE *endp, SCORE *highlight,
     {
         row_deleted = 0;
 	if (scp->sc_score) {
-            /* Construct the fixed score information separately and reserve
-             * its cells before adding the name.  This prevents old, long
-             * UTF-8 names from wrapping or losing the cause of death. */
+            /* Preserve the original score layout: print the complete player
+             * name, even when the row extends beyond the terminal width.
+             * Separate fixed parts retain the Japanese translation. */
             snprintf(score_prefix, sizeof score_prefix, "%2d %5d ",
                      (int)(scp - top_ten + 1), scp->sc_score);
-            jrogue_player_name_display(score_name, sizeof score_name,
-                                       scp->sc_name,
-                                       JROGUE_PLAYER_NAME_MAX_CELLS);
             if (jrogue_lang_is_japanese)
             {
                 if (scp->sc_death_id == SC_DEATH_KILLED ||
@@ -159,16 +155,12 @@ score_print_list(SCORE *top_ten, SCORE *endp, SCORE *highlight,
                 snprintf(score_suffix, sizeof score_suffix,
                          ": %s on level %d", reason[scp->sc_death_id],
                          scp->sc_level);
-            buf[0] = '\0';
-            /* Final punctuation is printed below (two cells in Japanese).
-             * Leave the terminal's last column untouched to avoid a wrap. */
-            jrogue_text_append_labeled(buf, sizeof buf,
-                                       jrogue_lang_is_japanese ? 77 : 78,
-                                       score_prefix, score_name, score_suffix);
 	    if (sc2 == scp)
 	        md_raw_standout(use_color);
 
-            printf("%s", buf);
+            /* As in Rogue 5.4.5, do not abbreviate names to keep the
+             * cause of death on the same physical terminal row. */
+            printf("%s%s%s", score_prefix, scp->sc_name, score_suffix);
 
 #ifdef MASTER
 	    if (prflags == 1)
@@ -561,24 +553,17 @@ grave_bounds(int row, int *left, int *right)
 static void
 grave_text(int row, const char *text)
 {
-    int left, right, width, len, col, i;
-    char shown[MAXSTR + 4];
+    int left, right, width, i;
 
     grave_bounds(row, &left, &right);
     width = right - left + 1;
-    /* The stone has only 18 text cells: even a normal 32-cell name must
-     * be abbreviated here.  The same protection covers long killer names. */
-    shown[0] = '\0';
-    jrogue_text_append_labeled(shown, sizeof shown, width, "", text, "");
-    len = jrogue_text_width(shown);
-    col = left + (width - len) / 2;
-    if (col < left)
-        col = left;
-
+    /* Center the complete text as the original did, allowing long names
+     * and monster names to overlap the tombstone outline.  center() uses
+     * terminal-cell width rather than UTF-8 byte count for Japanese. */
     move(row, left);
     for (i = 0; i < width; i++)
         addch(' ');
-    mvaddstr(row, col, shown);
+    mvaddstr(row, center(text), text);
 }
 
 /*
@@ -818,17 +803,8 @@ total_winner(void)
 	}
 	if (worth < 0)
 	    worth = 0;
-        {
-            char prefix[48];
-            int name_cells;
-
-            /* Reserve the inventory letter, the FULL value (which can
-             * exceed five digits), and the two spaces before the item.
-             * Leave the final column empty to avoid terminal auto-wrap. */
-            snprintf(prefix, sizeof prefix, "%c) %5d  ", obj->o_packch, worth);
-            name_cells = NUMCOLS - 1 - jrogue_text_width(prefix);
-            printw("%s%s\n", prefix, inv_name_limited(obj, FALSE, name_cells));
-        }
+        /* Original 5.4.5 formatting: long descriptions may wrap. */
+        printw("%c) %5d  %s\n", obj->o_packch, worth, inv_name(obj, FALSE));
 	purse = jrogue_sat_money_add(purse, worth);
     }
     printw(JSTR("   %5d  金塊          ", "   %5d  Gold Pieces          "), oldpurse);

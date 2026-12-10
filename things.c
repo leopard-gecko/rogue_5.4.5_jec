@@ -24,22 +24,11 @@
 #include "windows/rogue_windows_console.h"
 #endif
 
-/* JEC: truncate fruit names only for display, never in saved data. */
+/* Display the saved fruit name as written, without screen-width clipping. */
 const char *
 jrogue_fruit_display(void)
 {
-    static char shortened[MAXSTR + 4];
-    size_t bytes;
-
-    if (jrogue_text_width(fruit) <= JROGUE_FRUIT_MAX_CELLS)
-        return fruit;
-
-    /* ASCII dots are one terminal cell each, even in Japanese locales.
-     * Never cut between UTF-8 code points or inside a grapheme cluster. */
-    bytes = jrogue_text_prefix_cells(fruit, JROGUE_FRUIT_MAX_CELLS - 3);
-    memcpy(shortened, fruit, bytes);
-    memcpy(shortened + bytes, "...", 4);
-    return shortened;
+    return fruit;
 }
 
 /*
@@ -56,9 +45,10 @@ static void nameit_ja(const THING *obj, const char *type, const char *which, con
     ((size_t)(((p) >= prbuf && (p) < prbuf + PRBUF_SIZE) ? \
     (prbuf + PRBUF_SIZE - (p)) : 0))
 
-/* Allow an inventory letter and ") " plus one unused terminal cell.
- * Reserve the equipment marker BEFORE shortening a user-supplied name. */
-#define INV_NAME_MAX_CELLS (NUMCOLS - 4)
+/* No terminal-width limit for inventory labels: the only bound here is
+ * the fixed, 2*MAXSTR-byte formatting buffer.  Saved labels are at most
+ * MAXSTR bytes; the remaining space holds the original item description. */
+#define INV_NAME_BUFFER_CELLS (PRBUF_SIZE - 1)
 
 static const char *
 inv_marker(const THING *obj)
@@ -336,55 +326,14 @@ inv_name_ja(const THING *obj, int drop, int max_cells)
 }
 
 
-/* A narrow inventory context (notably the winner's sale list) can use
- * fewer cells than the regular inventory.  Rebuild the label at that width
- * rather than clipping a finished line and losing item details. */
-char *
-inv_name_limited(const THING *obj, int drop, int max_cells)
-{
-    char original[PRBUF_SIZE];
-    char base[PRBUF_SIZE];
-    const char *marker;
-    size_t name_bytes, marker_bytes;
-
-    if (max_cells < 0)
-        max_cells = 0;
-    if (max_cells > INV_NAME_MAX_CELLS)
-        max_cells = INV_NAME_MAX_CELLS;
-    if (jrogue_lang_is_japanese)
-        inv_name_ja(obj, drop, max_cells);
-    else
-        inv_name_en(obj, drop, max_cells);
-
-    /* The ordinary inventory retains its previous layout.  Only a narrower
-     * caller requests the final safety clip for fixed (non-label) text. */
-    if (max_cells == INV_NAME_MAX_CELLS ||
-        jrogue_text_width(prbuf) <= max_cells)
-        return prbuf;
-
-    /* Fixed descriptions (for example a long fruit name) can still exceed
-     * this narrower context.  Preserve the equipment annotation as a suffix
-     * when doing the final display-only clipping. */
-    jrogue_strlcpy(original, prbuf, sizeof original);
-    marker = inv_marker(obj);
-    name_bytes = strlen(original);
-    marker_bytes = strlen(marker);
-    if (marker_bytes > name_bytes ||
-        strcmp(original + name_bytes - marker_bytes, marker) != 0)
-        marker = "";
-    marker_bytes = strlen(marker);
-    memcpy(base, original, name_bytes - marker_bytes);
-    base[name_bytes - marker_bytes] = '\0';
-    prbuf[0] = '\0';
-    jrogue_text_append_labeled(prbuf, PRBUF_SIZE, max_cells,
-                               "", base, marker);
-    return prbuf;
-}
-
+/* Preserve the original item description and user-supplied call name.
+ * The formatting buffer still provides a memory-safety bound. */
 char *
 inv_name(const THING *obj, int drop)
 {
-    return inv_name_limited(obj, drop, INV_NAME_MAX_CELLS);
+    if (jrogue_lang_is_japanese)
+        return inv_name_ja(obj, drop, INV_NAME_BUFFER_CELLS);
+    return inv_name_en(obj, drop, INV_NAME_BUFFER_CELLS);
 }
 
 /*
@@ -1038,9 +987,9 @@ nameit(const THING *obj, const char *type, const char *which, const struct obj_i
     const char *(*prfunc)(const THING *))
 {
     if (jrogue_lang_is_japanese)
-	nameit_ja(obj, type, which, op, prfunc, INV_NAME_MAX_CELLS);
+	nameit_ja(obj, type, which, op, prfunc, INV_NAME_BUFFER_CELLS);
     else
-	nameit_en(obj, type, which, op, prfunc, INV_NAME_MAX_CELLS);
+	nameit_en(obj, type, which, op, prfunc, INV_NAME_BUFFER_CELLS);
 }
 
 /*

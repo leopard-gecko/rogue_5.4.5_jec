@@ -39,7 +39,6 @@ main(int argc, char **argv)
 {
     char *env;
     int had_rogueopts;
-    char display_name[MAXSTR];
     char welcome_suffix[256];
     const char *welcome_prefix;
     time_t lowtime;
@@ -197,9 +196,7 @@ main(int argc, char **argv)
             my_exit(1);
     }
     jrogue_reset_screen();
-    /* Reserve the welcome text first: 32 cells of name alone can still
-     * exceed the screen when followed by a long Japanese sentence.  Old
-     * names are clipped ONLY in the local display copy. */
+    /* Show the full name as in Rogue 5.4.5; long greetings may wrap. */
     welcome_prefix = JSTR("やあ、", "Hello ");
 #ifdef MASTER
     if (wizard)
@@ -211,10 +208,7 @@ main(int argc, char **argv)
         snprintf(welcome_suffix, sizeof welcome_suffix, "%s",
                  JSTR("。 ダンジョンを掘っている間、ちょっと待っててね...",
                       ", just a moment while I dig the dungeon...\n"));
-    jrogue_player_name_display(display_name, sizeof display_name, whoami,
-                               NUMCOLS - 1 - jrogue_text_width(welcome_prefix)
-                               - jrogue_text_width(welcome_suffix));
-    printf("%s%s%s", welcome_prefix, display_name, welcome_suffix);
+    printf("%s%s%s", welcome_prefix, whoami, welcome_suffix);
     fflush(stdout);
     md_sleep(1);
     jrogue_reset_screen();
