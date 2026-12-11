@@ -116,8 +116,11 @@ do_motion(THING *obj, int ydelta, int xdelta)
 	    {
 		(void)jec_draw_overlay_begin(&prior, obj->o_pos.y, obj->o_pos.x);
 		have_oldch = TRUE;
-		(void)jec_draw_effect_at(obj->o_pos.y, obj->o_pos.x,
-			obj->o_type, JEC_EFFECT_PROJECTILE);
+		/* A flying object is still an item, not a colored ray.
+		 * Use the same visible-glyph palette as an item on the floor;
+		 * overlay_restore() will put the original cell back. */
+		(void)jec_draw_visible_at(obj->o_pos.y, obj->o_pos.x,
+			obj->o_type);
 		msleep(24);
 		jrogue_restore_cursor();
 		jrogue_refresh_window(stdscr);
