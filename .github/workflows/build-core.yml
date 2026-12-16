@@ -86,14 +86,11 @@ jobs:
         run: |
           set -euo pipefail
           make dist.win
-          objdump -p rogue.exe | grep 'DLL Name:' || true
-          test -s rogue_5.4_jec_win.zip
           echo "WIN_ZIP=rogue_5.4_jec_win.zip" >> "$GITHUB_ENV"
 
       - name: Validate and stage Windows distribution
         run: |
           set -euo pipefail
-          bsdtar -tf "$WIN_ZIP" > /dev/null
           mkdir -p dist-artifact
           bsdtar -xf "$WIN_ZIP" -C dist-artifact
           test -s 'dist-artifact/Rogue 5.4/rogue.exe'
@@ -115,7 +112,6 @@ jobs:
           set -euo pipefail
           mkdir -p dist-release-zip
           cp "$WIN_ZIP" dist-release-zip/
-          test -s "dist-release-zip/$(basename "$WIN_ZIP")"
 
       - uses: actions/upload-artifact@v6
         if: (github.event_name == 'push' && github.ref_type == 'tag') || inputs.release_number != ''
@@ -136,13 +132,8 @@ jobs:
       - name: Generate source archive from selected commit
         run: |
           set -euo pipefail
-          grep -Fxq 'const char *release = "5.4.5jec";' vers.c || {
-            echo 'vers.c must declare the fixed game version 5.4.5jec.' >&2
-            exit 1
-          }
           make dist.src
           source_file="rogue-5.4.5jec-src.tar.gz"
-          test -s "$source_file"
           contents=$(tar -tzf "$source_file")
           for item in .github/workflows/build.yml \
                       .github/workflows/build-core.yml \

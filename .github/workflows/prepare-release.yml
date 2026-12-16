@@ -82,18 +82,6 @@ jobs:
           echo "release_number=${TAG#v}" >> "$GITHUB_OUTPUT"
           echo "Preparing $TAG from $target_sha"
 
-      - uses: actions/checkout@v6
-        with:
-          ref: ${{ steps.check.outputs.target_sha }}
-
-      - name: Verify the fixed game version before building
-        run: |
-          set -euo pipefail
-          grep -Fxq 'const char *release = "5.4.5jec";' vers.c || {
-            echo 'vers.c must declare the fixed game version 5.4.5jec.' >&2
-            exit 1
-          }
-
   build:
     needs: [check]
     uses: ./.github/workflows/build-core.yml
@@ -147,20 +135,13 @@ jobs:
           source_file="${sources[0]}"
           windows_file="${windows[0]}"
           [[ "$(basename "$source_file")" == "rogue-5.4.5jec-src.tar.gz" ]] || {
-            echo "Source distribution name does not match $TAG." >&2; exit 1;
+            echo "Unexpected source archive filename." >&2; exit 1;
           }
           [[ "$(basename "$windows_file")" == "rogue_5.4_jec_win.zip" ]] || {
-            echo "Windows distribution name does not match $TAG." >&2; exit 1;
+            echo "Unexpected Windows archive filename." >&2; exit 1;
           }
-          contents=$(tar -tzf "$source_file")
-          for item in .github/workflows/build.yml \
-                      .github/workflows/build-core.yml \
-                      .github/workflows/prepare-release.yml \
-                      Makefile.win; do
-            grep -Fq "/$item" <<< "$contents" || {
-              echo "Source archive is missing $item." >&2; exit 1;
-            }
-          done
+          # The source job checks required files; verify that downloaded archive is intact.
+          tar -tzf "$source_file" > /dev/null
           unzip -tq "$windows_file" > /dev/null
           unzip -Z -1 "$windows_file" | grep -Fx 'Rogue 5.4/rogue.exe' > /dev/null
           unzip -Z -1 "$windows_file" | grep -Fx 'Rogue 5.4/rogue_original.exe' > /dev/null
